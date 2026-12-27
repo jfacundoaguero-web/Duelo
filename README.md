@@ -10,6 +10,6 @@ Juego para 1 a 4 móviles en una reconstrucción de la Grote Markt de Malinas: h
 
 - El primero que abre el enlace hace de anfitrión y los demás se conectan a él directamente (WebRTC). PeerJS solo los presenta. Si el anfitrión se va, otro jugador ocupa su sitio y la partida sigue.
 - La sala va en el enlace, detrás de `#`.
-- `mundo.js` carga la plaza y calcula choques, puertas y caminos; `munecos.js` dibuja jugadores y zombies; `red.js` conecta los móviles; `juego.js` tiene las reglas, los mandos y la pantalla. `musica.js` pasa de una versión a otra de la música, que es original, y `objetos.js` pone las bicicletas. `personajes.js`, `texturas.json` y los `.bin.gz` son archivos generados.
+- `mundo.js` carga la plaza y calcula choques, puertas y caminos; `munecos.js` dibuja jugadores y zombies; `red.js` conecta los móviles; `juego.js` tiene las reglas, los mandos y la pantalla. `musica.js` pasa de una versión a otra de la música, que es original, y `objetos.js` pone las bicicletas. Las calles, casas, puentes y parques de alrededor de la plaza salen de Overture Maps y OpenStreetMap (© colaboradores de OpenStreetMap, licencia ODbL). `personajes.js`, `texturas.json` y los `.bin.gz` son archivos generados.
 - La planta de los edificios sale de OpenStreetMap: © colaboradores de OpenStreetMap, licencia ODbL (https://www.openstreetmap.org/copyright). El interior de los locales es inventado. El juego no tiene relación con los negocios que aparecen.
 - Bibliotecas: three.js, PeerJS y qrcode-generator (Kazuhiko Arase), las tres con licencia MIT.

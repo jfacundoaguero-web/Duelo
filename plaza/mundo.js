@@ -35,9 +35,9 @@ window.Mundo = (() => {
   }
   // ---------- distancia de cada casilla a lo cerrado ----------
   function distancias() {
-    D = new Float32Array(nx * nz); const a = cs, b = cs * 1.4142, c = cs * 2.2361;
-    for (let i = 0; i < D.length; i++) D[i] = M[i] & 1 ? 0 : 9;
-    const pasa = (i, s) => { let d = D[i]; if (!d) return; const m = Math.min; d = m(d, D[i - s] + a, D[i - s * nx] + a, D[i - s * (nx + 1)] + b, D[i - s * (nx - 1)] + b, D[i - s * (nx + 2)] + c, D[i - s * (nx - 2)] + c); const u = D[i - s * (2 * nx + 1)], v = D[i - s * (2 * nx - 1)]; if (u + c < d) d = u + c; if (v + c < d) d = v + c; D[i] = d; };
+    D = new Uint16Array(nx * nz); const a = 400, b = 566, c = 894; // en medios milímetros: una casilla son 400
+    for (let i = 0; i < D.length; i++) D[i] = M[i] & 1 ? 0 : 18000;
+    const pasa = (i, s) => { let d = D[i]; if (!d) return; const r = s * nx; let q = D[i - s] + a; if (q < d) d = q; q = D[i - r] + a; if (q < d) d = q; q = D[i - r - s] + b; if (q < d) d = q; q = D[i - r + s] + b; if (q < d) d = q; q = D[i - r - 2 * s] + c; if (q < d) d = q; q = D[i - r + 2 * s] + c; if (q < d) d = q; q = D[i - 2 * r - s] + c; if (q < d) d = q; q = D[i - 2 * r + s] + c; if (q < d) d = q; D[i] = d; };
     for (let j = 2; j < nz - 2; j++) for (let i = 2; i < nx - 2; i++) pasa(j * nx + i, 1);
     for (let j = nz - 3; j > 1; j--) for (let i = nx - 3; i > 1; i--) pasa(j * nx + i, -1);
   }
@@ -45,7 +45,7 @@ window.Mundo = (() => {
   W.libre = (x, z) => { const k = casilla(x, z); return k >= 0 && !(M[k] & 1); };
   W.alto = (x, z) => { const k = casilla(x, z); return k < 0 || (M[k] & 2) > 0; };
   W.suelo = (x, z) => { const k = casilla(x, z), v = k < 0 ? 0 : M[k]; return v & 8 ? .4 : v & 4 ? .2 : 0; };
-  const df = W.df = (x, z) => { const u = (x - x0) / cs - .5, v = (z - z0) / cs - .5, i = Math.floor(u), j = Math.floor(v); if (i < 1 || j < 1 || i > nx - 3 || j > nz - 3) return 0; const a = u - i, b = v - j, k = j * nx + i; return (D[k] * (1 - a) + D[k + 1] * a) * (1 - b) + (D[k + nx] * (1 - a) + D[k + nx + 1] * a) * b - cs * .5; };
+  const df = W.df = (x, z) => { const u = (x - x0) / cs - .5, v = (z - z0) / cs - .5, i = Math.floor(u), j = Math.floor(v); if (i < 1 || j < 1 || i > nx - 3 || j > nz - 3) return 0; const a = u - i, b = v - j, k = j * nx + i; return ((D[k] * (1 - a) + D[k + 1] * a) * (1 - b) + (D[k + nx] * (1 - a) + D[k + nx + 1] * a) * b) / 2000 - cs * .5; };
   // mueve un cuerpo de radio r sin atravesar paredes ni puertas cerradas
   W.mueve = (o, dx, dz, r, santuario) => {
     const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / .1)); let ok = true;
@@ -61,32 +61,35 @@ window.Mundo = (() => {
   W.puertaCorta = (ax, az, bx, bz) => { for (const p of W.puertas) { if (p.k >= .55 || Math.abs(p.c[0] - ax) > 8 || Math.abs(p.c[2] - az) > 8) continue; const s = (x, z) => (x - p.c[0]) * -p.uz + (z - p.c[2]) * p.ux, a = s(ax, az), b = s(bx, bz); if (a * b < 0) { const t = a / (a - b), x = ax + (bx - ax) * t, z = az + (bz - az) * t; if (Math.abs((x - p.c[0]) * p.ux + (z - p.c[2]) * p.uz) < p.m + .1) return t; } } return 0; };
   // hasta dónde llega una línea sin chocar con algo alto (para la cámara) o con cualquier cosa (para los zombies)
   W.recta = (ax, az, bx, bz, alto) => { const L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / .12) || 1, p = W.puertaCorta(ax, az, bx, bz) || 1; for (let i = 1; i <= n; i++) { const t = i / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t; if (t > p) return p; if (alto ? W.alto(x, z) && (W.alto(x + .15, z) || W.alto(x - .15, z) || W.alto(x, z + .15) || W.alto(x, z - .15)) : df(x, z) < .2) return (i - 1) / n; } return p; };
-  W.enSitio = (x, z, m = 0) => { for (const s of W.sitios) { const [cx, cz, hx, hz, a] = s.caja, c = Math.cos(a), n = Math.sin(a), u = (x - cx) * c - (z - cz) * n, v = (x - cx) * n + (z - cz) * c; if (Math.abs(u) < hx + m && Math.abs(v) < hz + m) { if (s.id === 'catedral' && !m) { dentroIglesia = dentroIglesia || iglesia(s); if (!dentroIglesia[Math.floor((z - z0) / cs) * nx + Math.floor((x - x0) / cs)]) continue; } return s; } } return null; };
+  W.enSitio = (x, z, m = 0) => { for (const s of W.sitios) { const [cx, cz, hx, hz, a] = s.caja, c = Math.cos(a), n = Math.sin(a), u = (x - cx) * c - (z - cz) * n, v = (x - cx) * n + (z - cz) * c; if (Math.abs(u) < hx + m && Math.abs(v) < hz + m) { if (s.id === 'catedral' && !m) { dentroIglesia = dentroIglesia || iglesia(s); if (!dentroIglesia.has(Math.floor((z - z0) / cs) * nx + Math.floor((x - x0) / cs))) continue; } return s; } } return null; };
   // la caja de la catedral coge también trozos de calle: se marca lo que queda de puertas adentro
   let dentroIglesia = null; function iglesia(s) {
-    const V = new Uint8Array(nx * nz), P = W.puertas.filter(p => p.sitio === 'catedral' && p.calle), q = [Math.floor((s.caja[1] - z0) / cs) * nx + Math.floor((s.caja[0] - x0) / cs)]; V[q[0]] = 1;
-    while (q.length) { const k = q.pop(), x = x0 + (k % nx + .5) * cs, z = z0 + (Math.floor(k / nx) + .5) * cs; if (P.some(p => Math.abs((x - p.c[0]) * -p.uz + (z - p.c[2]) * p.ux) < .16 && Math.abs((x - p.c[0]) * p.ux + (z - p.c[2]) * p.uz) < p.m + .4)) continue; for (const d of [1, -1, nx, -nx]) if (!V[k + d] && D[k + d] > 0) { V[k + d] = 1; q.push(k + d); } }
+    const V = new Set(), P = W.puertas.filter(p => p.sitio === 'catedral' && p.calle), q = [Math.floor((s.caja[1] - z0) / cs) * nx + Math.floor((s.caja[0] - x0) / cs)]; V.add(q[0]);
+    while (q.length) { const k = q.pop(), x = x0 + (k % nx + .5) * cs, z = z0 + (Math.floor(k / nx) + .5) * cs; if (P.some(p => Math.abs((x - p.c[0]) * -p.uz + (z - p.c[2]) * p.ux) < .16 && Math.abs((x - p.c[0]) * p.ux + (z - p.c[2]) * p.uz) < p.m + .4)) continue; for (const d of [1, -1, nx, -nx]) if (!V.has(k + d) && D[k + d] > 0) { V.add(k + d); q.push(k + d); } }
     return V; }
 
   // ---------- caminos de los zombies hacia un jugador, en casillas de 60 cm ----------
   const Q = 3; let cx, cz, base, cola, une; // une: 1 = se pasa a la casilla de la derecha, 2 = a la de abajo
-  function gruesa() { cx = Math.floor(nx / Q); cz = Math.floor(nz / Q); base = new Uint8Array(cx * cz); cola = new Int32Array(cx * cz); for (let j = 1; j < cz - 1; j++) for (let i = 1; i < cx - 1; i++) { let m = 0; for (let a = 0; a < Q; a++) for (let b = 0; b < Q; b++) m = Math.max(m, D[(j * Q + b) * nx + i * Q + a]); base[j * cx + i] = m > .39 ? 1 : 0; }
+  function gruesa() { cx = Math.floor(nx / Q); cz = Math.floor(nz / Q); base = new Uint8Array(cx * cz); cola = new Int32Array(cx * cz); for (let j = 1; j < cz - 1; j++) for (let i = 1; i < cx - 1; i++) { let m = 0; for (let a = 0; a < Q; a++) for (let b = 0; b < Q; b++) m = Math.max(m, D[(j * Q + b) * nx + i * Q + a]); base[j * cx + i] = m > 780 ? 1 : 0; }
     une = new Uint8Array(cx * cz); const pasa = (i, j, w, h) => { let a = -1, b = -1, A = 0, B = 0; const c = w * h, v = []; for (let k = 0; k < c; k++) { const x = k % w, z = k / w | 0, d = D[(j * Q + z) * nx + i * Q + x]; v[k] = d > 0; if (x < Q && z < Q) { if (d > A) { A = d; a = k; } } else if (d > B) { B = d; b = k; } } if (a < 0 || b < 0) return 0; const q = [a]; v[a] = false; while (q.length) { const k = q.pop(); if (k === b) return 1; const x = k % w; if (x && v[k - 1]) { v[k - 1] = false; q.push(k - 1); } if (x < w - 1 && v[k + 1]) { v[k + 1] = false; q.push(k + 1); } if (v[k - w]) { v[k - w] = false; q.push(k - w); } if (v[k + w]) { v[k + w] = false; q.push(k + w); } } return 0; };
     for (let j = 1; j < cz - 1; j++) for (let i = 1; i < cx - 1; i++) une[j * cx + i] = pasa(i, j, 2 * Q, Q) | pasa(i, j, Q, 2 * Q) << 1; }
   const unido = (k, d) => d === 1 ? une[k] & 1 : d === -1 ? une[k - 1] & 1 : d > 0 ? une[k] & 2 : une[k - cx] & 2;
-  W.campo = (f, x, z, max) => { // f guarda los pasos hasta el jugador (0 = no llega)
+  W.campo = (f, x, z, max, abiertas) => { // f guarda los pasos hasta el jugador (0 = no llega); abiertas: como si no hubiera puertas
     f = f || { v: new Uint16Array(cx * cz), t: [] }; for (const k of f.t) f.v[k] = 0; f.t.length = 0;
-    const cel = (x, z) => Math.floor((z - z0) / cs / Q) * cx + Math.floor((x - x0) / cs / Q), tapa = []; for (const p of W.puertas) { const cat = p.sitio === 'catedral'; if (p.k >= .55 && !cat) continue; if (Math.abs(p.c[0] - x) > max || Math.abs(p.c[2] - z) > max) continue; for (let t = -p.m; t <= p.m + .01; t += .2) { const k = cel(p.c[0] + p.ux * t, p.c[2] + p.uz * t); if (base[k]) { base[k] = 0; tapa.push(k); } } }
+    const cel = (x, z) => Math.floor((z - z0) / cs / Q) * cx + Math.floor((x - x0) / cs / Q), tapa = []; for (const p of abiertas ? [] : W.puertas) { const cat = p.sitio === 'catedral'; if (p.k >= .55 && !cat) continue; if (Math.abs(p.c[0] - x) > max || Math.abs(p.c[2] - z) > max) continue; for (let t = -p.m; t <= p.m + .01; t += .2) { const k = cel(p.c[0] + p.ux * t, p.c[2] + p.uz * t); if (base[k]) { base[k] = 0; tapa.push(k); } } }
     let k0 = cel(x, z), a = 0, b = 0; f.k0 = k0; f.v[k0] = 1; f.t.push(k0); cola[b++] = k0; const lim = Math.round(max / (cs * Q)) + 1, dd = [1, -1, cx, -cx];
     while (a < b) { const k = cola[a++], v = f.v[k]; if (v >= lim) continue; for (const d of dd) { const q = k + d; if (!f.v[q] && unido(k, d) && (base[q] || v < 3 && !tapa.includes(q) && W.libre(...W.centro(q)))) { f.v[q] = v + 1; f.t.push(q); cola[b++] = q; } } }
     for (const k of tapa) base[k] = 1; return f;
   };
   W.centro = k => [x0 + (k % cx + .5) * cs * Q, z0 + (Math.floor(k / cx) + .5) * cs * Q];
   W.paso = (f, x, z) => { const k = Math.floor((z - z0) / cs / Q) * cx + Math.floor((x - x0) / cs / Q); let v = f.v[k] || 0, m = k, best = v || 65535; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const q = k + a * cx + b, w = f.v[q]; if (!w || w >= best) continue; if (a && b ? !(f.v[k + a * cx] && f.v[k + b] && unido(k, b) && unido(k, a * cx) && unido(k + b, a * cx) && unido(k + a * cx, b)) : (a || b) && !unido(k, a ? a * cx : b)) continue; best = w; m = q; } return best === 65535 ? null : { d: best * cs * Q, c: W.centro(m) }; };
-  W.azar = (f, n = 400) => { for (let i = 0; i < n; i++) { const x = x0 + 4 + Math.random() * (nx * cs - 8), z = z0 + 4 + Math.random() * (nz * cs - 8); if (df(x, z) > .5 && !W.enSitio(x, z, .5) && f(x, z)) return [x, z]; } return null; };
+  // un sitio libre al azar, a menos de R metros de (cx, cz)
+  W.azar = (f, X, Z, R, n = 400) => { for (let i = 0; i < n; i++) { const x = X + (Math.random() * 2 - 1) * R, z = Z + (Math.random() * 2 - 1) * R; if (df(x, z) > .5 && !W.enSitio(x, z, .5) && f(x, z)) return [x, z]; } return null; };
 
   // ---------- montaje ----------
+  W.vista = 330; // metros: más allá lo tapa la niebla
   W.zona = id => zonas[id];
+  W.calle = (x, z) => { let b = '', m = 70; for (const c of W.calles) for (const l of c.l) for (let i = 1; i < l.length; i++) { const p = l[i - 1], q = l[i], a = q[0] - p[0], d = q[1] - p[1], k = Math.max(0, Math.min(1, ((x - p[0]) * a + (z - p[1]) * d) / (a * a + d * d || 1))), e = Math.hypot(x - p[0] - k * a, z - p[1] - k * d); if (e < m) { m = e; b = c.n; } } return b; };
   W.carga = async (S, prog) => {
     const [a, t] = await Promise.all([baja('plaza.bin.gz', prog), fetch('texturas.json').then(r => r.json())]); imgs = t;
     E = lee(await abre(a)); const J = E.J, m = J.mapa; ({ x0, z0, cs, nx, nz } = m); M = new Uint8Array(E.buf, E.o + m.d[0], m.d[1]); distancias(); gruesa();
@@ -95,11 +98,18 @@ window.Mundo = (() => {
     const PG = new T.Group(); S.add(PG);
     J.puertas.forEach((p, i) => { const c = J.sitios.find(s => s.id === p.sitio), ext = !/Calle|^(?!db_|ca_)/.test(p.id) ? 0 : 1; const h0 = p.hojas[0], d = { i, id: p.id, sitio: p.sitio, n: c ? c.n : '', c: p.c, llave: p.llave || 0, calle: ext, k: p.abierta ? 1 : 0, to: p.abierta ? 1 : 0, ux: Math.cos(h0.ang), uz: -Math.sin(h0.ang), m: p.hojas.reduce((s, h) => s + h.w, 0) / 2, H: [] };
       for (const h of p.hojas) { const g = new T.Group(); for (const q of h.mallas) { if (/^c_/.test(q.m)) continue; g.add(malla(E, q, true)); } g.position.fromArray(h.p); g.userData = { h, resto: h.mallas.filter(q => /^c_/.test(q.m)) }; for (const q of g.userData.resto) g.add(malla(E, q, true)); PG.add(g); d.H.push(g); } W.puertas.push(d); }); giro();
-    // suelo de adoquín con manchas de nieve
-    const P = 96, g = new T.PlaneGeometry(420, 420, P, P); g.rotateX(-Math.PI / 2); const p = g.attributes.position, u = g.attributes.uv, c = new Float32Array(p.count * 3), h = (i, j) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v); }, vn = (x, z, f) => { const X = x / f, Z = z / f, i = Math.floor(X), j = Math.floor(Z), u = X - i, v = Z - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return (h(i, j) * (1 - a) + h(i + 1, j) * a) * (1 - b) + (h(i, j + 1) * (1 - a) + h(i + 1, j + 1) * a) * b; };
-    for (let i = 0; i < p.count; i++) { const x = p.getX(i) - 50, z = p.getZ(i) - 35; p.setXYZ(i, x, -.035, z); u.setXY(i, x * .2083, -z * .2083); const k = .8 + .25 * vn(x, z, 46) + .3 * vn(x + 31, z - 17, 13); c[3 * i] = k * .95; c[3 * i + 1] = k; c[3 * i + 2] = k * 1.08; }
-    g.setAttribute('color', new T.BufferAttribute(c, 3)); g.computeBoundingSphere(); const sm = material('cobble'); zonas.plaza.add(new T.Mesh(g, sm));
-    const lejos = new T.Mesh(new T.PlaneGeometry(3000, 3000), new T.MeshLambertMaterial({ color: 0x4c5057 })); lejos.rotation.x = -Math.PI / 2; lejos.position.y = -.5; zonas.plaza.add(lejos);
+    // suelo de adoquín con manchas de nieve, con hueco donde hay agua
+    const h = (i, j) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v); }, vn = (x, z, f) => { const X = x / f, Z = z / f, i = Math.floor(X), j = Math.floor(Z), u = X - i, v = Z - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return (h(i, j) * (1 - a) + h(i + 1, j) * a) * (1 - b) + (h(i, j + 1) * (1 - a) + h(i + 1, j + 1) * a) * b; };
+    const U = J.suelo, hu = new Set(U.hue), tr = new Int32Array(E.buf, E.o + U.tri[0], U.tri[1]), Tz = 10; const trozos = new Map(); // en trozos de 120 m, para dibujar solo los que se ven
+    const pone = (x, z) => { const id = Math.floor((x - U.x0) / U.p / Tz) + ',' + Math.floor((z - U.z0) / U.p / Tz); return id; }, trozo = id => { let t = trozos.get(id); if (!t) trozos.set(id, t = { p: [], u: [], c: [], i: [], K: new Map() }); return t; }, ver = (t, x, z) => { const k = x + '|' + z; let i = t.K.get(k); if (i === undefined) { i = t.p.length / 3; t.K.set(k, i); t.p.push(x, -.035, z); t.u.push(x * .2083, -z * .2083); const q = .8 + .25 * vn(x, z, 46) + .3 * vn(x + 31, z - 17, 13); t.c.push(q * .95, q, q * 1.08); } return i; };
+    for (let j = 0; j < U.nz; j++) for (let i = 0; i < U.nx; i++) if (!hu.has(j * U.nx + i)) { const x = U.x0 + i * U.p, z = U.z0 + j * U.p, t = trozo(pone(x + 1, z + 1)), a = ver(t, x, z), b = ver(t, x + U.p, z), c = ver(t, x + U.p, z + U.p), d = ver(t, x, z + U.p); t.i.push(a, d, c, a, c, b); }
+    for (let i = 0; i < tr.length; i += 6) { const q = [0, 2, 4].map(k => [tr[i + k] / 100, -tr[i + k + 1] / 100]), t = trozo(pone((q[0][0] + q[1][0] + q[2][0]) / 3, (q[0][1] + q[1][1] + q[2][1]) / 3)); t.i.push(...q.map(p => ver(t, p[0], p[1]))); }
+    const sm = material('cobble'), llano = c => new T.MeshLambertMaterial({ color: new T.Color(c).convertSRGBToLinear() });
+    for (const t of trozos.values()) { const g = new T.BufferGeometry(), n = new Float32Array(t.p.length); for (let i = 1; i < n.length; i += 3) n[i] = 1; g.setAttribute('position', new T.Float32BufferAttribute(t.p, 3)); g.setAttribute('normal', new T.BufferAttribute(n, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(t.u, 2)); g.setAttribute('color', new T.Float32BufferAttribute(t.c, 3)); g.setIndex(t.i); zonas.plaza.add(new T.Mesh(g, sm)); }
+    for (const [y, c] of [[-1.2, '#22384a'], [-2.5, '#4c5057']]) { const l = y < -2 ? 3000 : 1100, o = new T.Mesh(new T.PlaneGeometry(l, l), llano(c)); o.rotation.x = -Math.PI / 2; o.position.set(-40, y, 45); o.userData.fijo = 1; zonas.plaza.add(o); }
+    for (const o of zonas.plaza.children) if (!o.userData.fijo) { const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); o.updateMatrixWorld(true); const e = g.boundingSphere.clone().applyMatrix4(o.matrixWorld); o.userData.e = [e.center.x, e.center.z, e.radius]; }
+    // calles, para decir dónde estás
+    W.calles = J.calles.map(([n, l]) => ({ n, l: l.map(a => { const o = []; for (let i = 0; i < a.length; i += 2) o.push([a[i] / 100, -a[i + 1] / 100]); return o; }) }));
     W.listo = true;
     W.cat = baja('catedral.bin.gz').then(abre).then(b => { const s = lee(b), g = zonas.catedral = new T.Group(); for (const q of s.J.mallas) { const o = malla(s, q, true); o.matrixAutoUpdate = false; o.updateMatrix(); g.add(o); } g.visible = false; S.add(g); W.catedral = true; }).catch(e => console.warn(e));
   };
@@ -110,9 +120,11 @@ window.Mundo = (() => {
     let mv = false; for (const d of W.puertas) if (d.k !== d.to) { d.k = d.to > d.k ? Math.min(1, d.k + dt * 2.2) : Math.max(0, d.k - dt * 2.2); mv = true; } if (mv) giro();
     const den = W.enSitio(x, z), cat = den && den.id === 'catedral', calles = W.puertas.filter(p => p.sitio === 'catedral' && /Calle/.test(p.id)), alguna = calles.some(p => p.k > 0);
     for (const s of W.sitios) { const g = zonas[s.id]; if (!g) continue; g.visible = s.id === 'catedral' ? cat || calles.some(p => p.k > 0 && Math.hypot(p.c[0] - x, p.c[2] - z) < 45) : !cat && Math.hypot(s.p[0] - x, s.p[2] - z) < (s.id === 'denbeer' ? 48 : 34); }
-    zonas.plaza.visible = !cat || alguna; for (const d of W.puertas) for (const g of d.H) g.visible = Math.hypot(d.c[0] - x, d.c[2] - z) < 70 && (d.calle || den && den.id === d.sitio || Math.hypot(d.c[0] - x, d.c[2] - z) < 30);
+    zonas.plaza.visible = !cat || alguna; if (zonas.plaza.visible) for (const o of zonas.plaza.children) { const e = o.userData.e; if (e) o.visible = Math.hypot(e[0] - x, e[1] - z) - e[2] < W.vista; } for (const d of W.puertas) for (const g of d.H) g.visible = Math.hypot(d.c[0] - x, d.c[2] - z) < 70 && (d.calle || den && den.id === d.sitio || Math.hypot(d.c[0] - x, d.c[2] - z) < 30);
     return den;
   };
-  W.minimapa = () => { const c = document.createElement('canvas'), k = 2; c.width = nx / k; c.height = nz / k; const g = c.getContext('2d'), d = g.createImageData(c.width, c.height); for (let j = 0; j < c.height; j++) for (let i = 0; i < c.width; i++) { const a = j * k * nx + i * k, w = M[a] & M[a + 1] & M[a + nx] & 1; d.data.set(w ? [66, 82, 104, 255] : [214, 224, 234, 255], (j * c.width + i) * 4); } g.putImageData(d, 0, 0); for (const s of W.sitios) { const [x, z, hx, hz, a] = s.caja; g.save(); g.translate((x - x0) / cs / k, (z - z0) / cs / k); g.rotate(-a); g.fillStyle = s.id === 'catedral' ? '#4f8fd0' : '#e0a53a'; g.globalAlpha = .75; g.fillRect(-hx / cs / k, -hz / cs / k, 2 * hx / cs / k, 2 * hz / cs / k); g.restore(); } return { c, x0, z0, e: 1 / cs / k }; };
+  W.minimapa = () => { const c = document.createElement('canvas'), k = 3; c.width = nx / k; c.height = nz / k; const g = c.getContext('2d'), d = g.createImageData(c.width, c.height), q = new Uint32Array(d.data.buffer), col = (r, g, b) => 0xff000000 | b << 16 | g << 8 | r, casa = col(66, 82, 104), agua = col(74, 140, 200), verde = col(176, 208, 168), calle = col(214, 224, 234);
+    for (let j = 0; j < c.height; j++) for (let i = 0; i < c.width; i++) { const a = j * k * nx + i * k + nx + 1, v = M[a]; q[j * c.width + i] = v & 16 ? agua : v & 1 && (M[a + 1] & M[a + nx] & M[a - 1] & M[a - nx] & 1) ? casa : v & 32 ? verde : calle; } g.putImageData(d, 0, 0);
+    for (const s of W.sitios) { const [x, z, hx, hz, a] = s.caja; g.save(); g.translate((x - x0) / cs / k, (z - z0) / cs / k); g.rotate(-a); g.fillStyle = s.id === 'catedral' ? '#4f8fd0' : '#e0a53a'; g.globalAlpha = .75; g.fillRect(-hx / cs / k, -hz / cs / k, 2 * hx / cs / k, 2 * hz / cs / k); g.restore(); } return { c, x0, z0, e: 1 / cs / k }; };
   return W;
 })();
