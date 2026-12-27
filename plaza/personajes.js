@@ -247,6 +247,15 @@ const KICK={
  aR:[[.2,[.04,0,.03,-.16,0]],[.6,[-.7,0,.1,-1.7,0]],[KDT,[.85,0,.5,-.45,0]],[1.3,[.75,0,.45,-.6,0]],[1.8,[-.6,0,.1,-1.5,0]],[2.4,[.04,0,.03,-.16,0]]],
  aL:[[.2,[.04,0,.03,-.16,0]],[.6,[-.9,0,.1,-1.7,0]],[KDT,[-.7,0,.5,-1.2,0]],[1.8,[-.7,0,.1,-1.6,0]],[2.4,[.04,0,.03,-.16,0]]]};
 
+const GUARD=[-.95,0,.05,-1.95,0];
+const BOX={
+ hip:[[0,[0,1.86,-.1]],[.4,[0,1.85,.15]],[.6,[0,1.84,.0]],[.82,[0,1.84,.42]],[1.3,[0,1.86,-.1]],[2.7,[0,1.86,-.1]]],
+ fL:[[0,[.05,0,.6,0]]],fR:[[0,[-.1,0,-.6,.35]],[.6,[-.1,0,-.6,.2]],[.82,[-.1,0,-.6,.7]],[1.3,[-.1,0,-.6,.35]]],
+ hr:[[0,[0,-.2,0]],[.6,[0,-.25,0]],[.82,[0,.35,0]],[1.3,[0,-.2,0]]],
+ up:[[0,[.1,-.25,0]],[.4,[.14,-.5,0]],[.6,[.1,-.4,0]],[.82,[.22,.6,0]],[1.0,[.18,.45,0]],[1.35,[.1,-.25,0]]],
+ hd:[[0,[.02,.22,0]],[.4,[0,.42,0]],[.82,[-.08,-.5,0]],[1.35,[.02,.22,0]]],
+ aR:[[0,GUARD]],aL:[[0,[-1.15,0,.02,-1.75,0]]]};
+
 // Cada articulación por separado: cadera, rodilla, tobillo, cintura, cuello, hombro, codo y muñeca
 function pose(c,t){
   const z=c.z,k=c.p.s||1,q=t*(z?3.3:6.2)+c.ph,br=slow?0:Math.sin(t*1.7+c.ph),old=c.p.old?.1:0,W=S.walk?1:0;
@@ -273,4 +282,4 @@ function pose(c,t){
 
 const SHIRT = c => g => { g.fillStyle = '#1b1b1f'; for (const k of [1, -1]) { g.beginPath(); g.moveTo(128, 170); g.lineTo(128 + k * 62, 0); g.lineTo(128 + k * 128, 0); g.lineTo(128 + k * 128, 256); g.lineTo(128, 256); g.fill(); } g.fillStyle = '#c9ced2'; for (const y of [186, 212, 238]) { g.beginPath(); g.arc(128, y, 4, 0, 7); g.fill(); } g.fillStyle = c; g.beginPath(); g.moveTo(128, 22); g.lineTo(96, 6); g.lineTo(96, 40); g.lineTo(128, 24); g.lineTo(160, 40); g.lineTo(160, 6); g.fill(); };
 
-return{T,P,build,rig,gait,GAIT,REST,sample,mixP,SWEEP,KICK,pose,S,SHIRT,mesh,mat,rbox,sm,lerp,clamp,dead,col}})();
+return{T,P,build,rig,gait,GAIT,REST,sample,mixP,SWEEP,KICK,BOX,pose,S,SHIRT,mesh,mat,rbox,sm,lerp,clamp,dead,col}})();
