@@ -57,9 +57,15 @@ mat4 po(float r){ mat4 m = hu(aB.x, r) * aW.x; if (aW.y > 0.) m += hu(aB.y, r) *
       huesos(f, d, (q.o + i) * HU * 12); }
     return { C, tm: texM(d, h) };
   }
+  // la misma malla con menos triángulos, para quien está lejos: junta los vértices que caen en la misma casilla
+  function basta(G, e) {
+    const p = G.attributes.position, b = G.attributes.aB, o = G.attributes.aO, c = G.attributes.color, ix = G.index, by = new Map(), rep = [], out = [];
+    for (let i = 0; i < p.count; i++) { const k = [Math.round(p.getX(i) / e), Math.round(p.getY(i) / e), Math.round(p.getZ(i) / e), b.getX(i), c.getX(i).toFixed(2), c.getY(i).toFixed(2)].join(); if (!by.has(k)) by.set(k, i); rep[i] = by.get(k); }
+    const ya = new Set(); for (let i = 0; i < ix.count; i += 3) { const t = [0, 1, 2].map(k => ix.getX(i + k)), [x, y, z] = t.map(k => rep[k]); if (x === y || y === z || x === z || o.getX(t[0])) continue; const k = [x, y, z].sort((a, b) => a - b).join(); if (!ya.has(k)) { ya.add(k); out.push(x, y, z); } } return out;
+  }
   // ---------- un tipo de persona, tantas copias como hagan falta ----------
   class Tropa {
-    constructor(p, z, clips, max) { const f = this.f = funde(p, z); const t = tabla(f, clips); this.C = t.C; this.max = max; const g = new T.InstancedBufferGeometry(); for (const k in f.G.attributes) g.setAttribute(k, f.G.attributes[k]); g.setIndex(f.G.index);
+    constructor(p, z, clips, max, cerca) { const f = this.f = cerca ? cerca.f : funde(p, z), t = this.t = cerca ? cerca.t : tabla(f, clips); this.C = t.C; this.max = max; const g = new T.InstancedBufferGeometry(); for (const k in f.G.attributes) g.setAttribute(k, f.G.attributes[k]); if (cerca) g.setIndex(basta(f.G, .3)); else g.setIndex(f.G.index);
       this.aF = new T.InstancedBufferAttribute(new Float32Array(max * 3), 3); this.aE = new T.InstancedBufferAttribute(new Float32Array(max * 2), 2); this.aF.setUsage(T.DynamicDrawUsage); this.aE.setUsage(T.DynamicDrawUsage); g.setAttribute('aF', this.aF); g.setAttribute('aE', this.aE);
       this.m = new T.InstancedMesh(g, material(f, t.tm), max); this.m.instanceMatrix.setUsage(T.DynamicDrawUsage); this.m.frustumCulled = false; this.n = 0; }
     vacia() { this.n = 0; }
