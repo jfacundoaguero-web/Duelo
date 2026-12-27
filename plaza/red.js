@@ -19,13 +19,14 @@ window.Red = (() => {
     clearTimeout(tim); if (paro) return; const g = ++gen; if (peer) peer.destroy(); con = null; inv.clear(); N.on = N.host = false; ev('ui'); const p = peer = new Peer(ID(), opt());
     p.on('open', () => { if (g === gen) anfitrion(p, g); });
     p.on('disconnected', () => { if (g === gen && !p.destroyed) N.host ? setTimeout(() => { if (g === gen && !p.destroyed && p.disconnected) p.reconnect(); }, 1500) : otra(1200); });
-    p.on('error', e => { if (g !== gen) return; if (e.type === 'unavailable-id' && !N.host) invitado(g); else if (!N.host) otra(2000); else if (e.type === 'unavailable-id' && !inv.size) otra(500); });
+    p.on('error', e => { if (g !== gen) return; if (e.type === 'unavailable-id' && !N.host) invitado(); else if (!N.host) otra(2000); else if (e.type === 'unavailable-id' && !inv.size) otra(500); });
   }
-  function invitado(g) {
-    peer.destroy(); const p = peer = new Peer(opt());
+  function invitado() {
+    const g = ++gen; clearTimeout(tim); peer.destroy(); // número nuevo: los avisos de cierre del intento anterior ya no cuentan
+    const p = peer = new Peer(opt());
     p.on('open', () => { if (g !== gen) return; const c = con = p.connect(ID(), { reliable: true }); visto = performance.now();
       c.on('open', () => { if (con === c) c.send({ t: 'hola', uid: N.uid }); });
-      c.on('data', d => { if (con !== c || !d) return; visto = performance.now(); if (d.t === 'lleno') { N.lleno = true; gen++; con = null; p.destroy(); ev('ui'); otra(5000); } else if (d.t === 'dentro') { N.on = true; N.lleno = false; ev('dentro'); ev('ui'); } else if (d.t === 'b') N.ping = Math.round(performance.now() - d.k); else ev('dato', d); });
+      c.on('data', d => { if (con !== c || !d) return; visto = performance.now(); if (d.t === 'lleno') { N.lleno = true; gen++; con = null; p.destroy(); ev('ui'); otra(5000); } else if (d.t === 'dentro') { clearTimeout(tim); N.on = true; N.lleno = false; ev('dentro'); ev('ui'); } else if (d.t === 'b') N.ping = Math.round(performance.now() - d.k); else ev('dato', d); });
       const fin = () => { if (con === c && g === gen) { con = null; N.on = false; ev('ui'); otra(100); } }; c.on('close', fin); c.on('error', fin); setTimeout(() => { if (g === gen && !N.on) otra(100); }, 9000); });
     p.on('error', () => { if (g === gen && !N.on) otra(1200); });
   }
