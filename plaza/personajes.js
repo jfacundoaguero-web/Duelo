@@ -282,4 +282,4 @@ function pose(c,t){
 
 const SHIRT = c => g => { g.fillStyle = '#1b1b1f'; for (const k of [1, -1]) { g.beginPath(); g.moveTo(128, 170); g.lineTo(128 + k * 62, 0); g.lineTo(128 + k * 128, 0); g.lineTo(128 + k * 128, 256); g.lineTo(128, 256); g.fill(); } g.fillStyle = '#c9ced2'; for (const y of [186, 212, 238]) { g.beginPath(); g.arc(128, y, 4, 0, 7); g.fill(); } g.fillStyle = c; g.beginPath(); g.moveTo(128, 22); g.lineTo(96, 6); g.lineTo(96, 40); g.lineTo(128, 24); g.lineTo(160, 40); g.lineTo(160, 6); g.fill(); };
 
-return{T,P,build,rig,gait,GAIT,REST,sample,mixP,SWEEP,KICK,BOX,pose,S,SHIRT,mesh,mat,rbox,sm,lerp,clamp,dead,col}})();
+return{T,P,build,rig,reachTo,gait,GAIT,REST,sample,mixP,SWEEP,KICK,BOX,pose,S,SHIRT,mesh,mat,rbox,sm,lerp,clamp,dead,col}})();
