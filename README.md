@@ -14,3 +14,7 @@ Juego para 1 a 4 móviles en una reconstrucción de la Grote Markt de Malinas: h
 - `mundo.js` carga la plaza y calcula choques, puertas y caminos; `munecos.js` dibuja jugadores y zombies; `red.js` conecta los móviles; `juego.js` tiene las reglas, los mandos y la pantalla. `musica.js` pasa de una versión a otra de la música, que es original, y `objetos.js` pone las bicicletas. `deporte.js` tiene los valores de habilidades, armas y objetos, y dibuja los de la tienda de deporte; `dados.js` dibuja los dados de la pantalla de inicio. Las calles, casas, puentes y parques de alrededor de la plaza salen de Overture Maps y OpenStreetMap (© colaboradores de OpenStreetMap, licencia ODbL). `luz.js` pone la luz de noche (con un mapa de luz calculado de antemano, dentro de `texturas.json`), los rincones oscurecidos, la nieve y los copos. `personajes.js`, `texturas.json` y los `.bin.gz` son archivos generados.
 - La planta de los edificios sale de OpenStreetMap: © colaboradores de OpenStreetMap, licencia ODbL (https://www.openstreetmap.org/copyright). El interior de los locales es inventado. El juego no tiene relación con los negocios que aparecen.
 - Bibliotecas: three.js, PeerJS y qrcode-generator (Kazuhiko Arase), las tres con licencia MIT.
+
+## Elementos del Bosco (`bosco/`)
+
+93 elementos de tres trípticos del Bosco modelados en 3D, con sus páginas. Todavía no están en el juego. Ver [`bosco/README.md`](bosco/README.md).

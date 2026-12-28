@@ -1,0 +1,6 @@
+import {createRequire} from 'module';const {chromium}=createRequire('/')('playwright');
+const ids=process.argv[2]?.split(',');const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:1500,height:1000}});
+p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>console.log(m.text()));
+await p.goto(new URL('../hoja.html?tentaciones',import.meta.url).href);
+await p.evaluate(ids=>{const A='cartero,huevo,caballero,barcoaire,colina,peztorre,ciervo,guadana'.split(','),C='pareja,tienda,enano,mesa,grilo,fortaleza,molino'.split(',');const s=Escena(document.getElementById('c'),300,300);for(const id of ids||Object.keys(Bosco.E)){try{s.pon(id,A.includes(id)?'vuelo':C.includes(id)?'retiro':'tentacion',1);s.pinta();const d=document.createElement('div');d.style='display:inline-block;color:#fff;font:14px sans-serif;margin:2px';d.innerHTML=`<img src="${s.ren.domElement.toDataURL('image/jpeg',.9)}" width=${ids?450:240}><br>${id} ${s.info.ancho.toFixed(1)}x${s.info.alto.toFixed(1)}x${s.info.fondo.toFixed(1)} ${s.ren.info.render.triangles}`;document.body.append(d)}catch(e){console.log(id,e.message)}}},ids);
+await p.screenshot({path:''+(process.argv[3]||'hoja')+'.png',fullPage:true});await b.close();
