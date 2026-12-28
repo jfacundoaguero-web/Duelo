@@ -92,7 +92,7 @@ window.Mundo = (() => {
   W.zona = id => zonas[id];
   W.calle = (x, z) => { let b = '', m = 70; for (const c of W.calles) for (const l of c.l) for (let i = 1; i < l.length; i++) { const p = l[i - 1], q = l[i], a = q[0] - p[0], d = q[1] - p[1], k = Math.max(0, Math.min(1, ((x - p[0]) * a + (z - p[1]) * d) / (a * a + d * d || 1))), e = Math.hypot(x - p[0] - k * a, z - p[1] - k * d); if (e < m) { m = e; b = c.n; } } return b; };
   W.carga = async (S, prog) => {
-    const [a, t] = await Promise.all([baja('plaza.bin.gz', prog), fetch('texturas.json').then(r => r.json())]); imgs = t;
+    const [a, t] = await Promise.all([baja('plaza.bin.gz?v=8', prog), fetch('texturas.json?v=8').then(r => r.json())]); imgs = t;
     E = lee(await abre(a)); const J = E.J, m = J.mapa; Luz.mapa(imgs.luz, J.luz); ({ x0, z0, cs, nx, nz } = m); M = new Uint8Array(E.buf, E.o + m.d[0], m.d[1]); distancias(); gruesa();
     W.datos = J; W.sitios = J.sitios;
     for (const id in J.zonas) { const g = zonas[id] = new T.Group(); for (const q of J.zonas[id]) { const o = malla(E, q, id !== 'plaza'); o.matrixAutoUpdate = false; o.updateMatrix(); g.add(o); } S.add(g); }

@@ -1,14 +1,14 @@
 // Luz de noche, rincones oscurecidos y nieve. La luz viene calculada en un mapa visto desde arriba (textura «luz»):
 // rojo = luz cálida de farolas, escaparates y adornos; verde = rincones (1 = despejado); azul = nieve en el suelo.
 window.Luz = (() => {
-  const T = window.THREE, U = { tL: { value: null }, tR: { value: null }, lO: { value: new T.Vector2() }, lE: { value: new T.Vector2(1, 1) }, lF: { value: 1 }, lT: { value: 0 } };
+  const T = window.THREE, U = { tL: { value: null }, tR: { value: null }, lO: { value: new T.Vector2() }, lE: { value: new T.Vector2(1, 1) }, lF: { value: 1 }, lT: { value: 0 }, lP: { value: new T.Vector3() }, lD: { value: new T.Vector3(0, 0, 1) }, lI: { value: 0 } }; // lP, lD, lI: linterna del jugador (sitio, hacia dónde y fuerza)
   { // ruido suave que se repite, para que la nieve no acabe en línea recta
     const n = 128, d = new Uint8Array(n * n * 4), f = new Float32Array(n * n), h = (i, j) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v); };
     for (const [c, a] of [[8, .5], [16, .28], [40 - 8, .22]]) for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = i * c / n, y = j * c / n, a0 = Math.floor(x), b0 = Math.floor(y), u = x - a0, v = y - b0, s = u * u * (3 - 2 * u), t = v * v * (3 - 2 * v), a1 = (a0 + 1) % c, b1 = (b0 + 1) % c; f[j * n + i] += a * ((h(a0, b0) * (1 - s) + h(a1, b0) * s) * (1 - t) + (h(a0, b1) * (1 - s) + h(a1, b1) * s) * t); }
     for (let i = 0; i < f.length; i++) { d[4 * i] = d[4 * i + 1] = d[4 * i + 2] = Math.min(255, f[i] * 255); d[4 * i + 3] = 255; }
     const t = U.tR.value = new T.DataTexture(d, n, n, T.RGBAFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
   }
-  const CAB = 'uniform sampler2D tL, tR; uniform vec2 lO, lE; uniform float lF, lT; varying vec3 vWP, vWN;\n';
+  const CAB = 'uniform sampler2D tL, tR; uniform vec2 lO, lE; uniform float lF, lT, lI; uniform vec3 lP, lD; varying vec3 vWP, vWN;\n';
   // tipo: '' = casas y objetos, SUELO = adoquín, VENT = fachada con ventanas pintadas, FIG = personas y bicis, AGUA = río
   function mat(m, tipo = '') {
     const antes = m.onBeforeCompile; if (tipo) m.defines = { ...m.defines, [tipo]: '' };
@@ -69,7 +69,8 @@ window.Luz = (() => {
           cal *= 1.5;
         #endif
           reflectedLight.indirectDiffuse = reflectedLight.indirectDiffuse * ao + diffuseColor.rgb * cal * mix(1., ao, .6);
-          reflectedLight.directDiffuse *= ao; totalEmissiveRadiance += emi; }`);
+          reflectedLight.directDiffuse *= ao; totalEmissiveRadiance += emi;
+          if (lI > 0.) { vec3 q = vWP - lP; float d = length(q); q /= d; reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1., .93, .78) * lI * smoothstep(.84, .965, dot(q, lD)) * (.35 + .65 * max(0., -dot(q, nW))) / (1. + d * d * .02); } }`);
     };
     return m;
   }
