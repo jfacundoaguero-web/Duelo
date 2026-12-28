@@ -37,7 +37,7 @@ mat4 po(float r){ mat4 m = hu(aB.x, r) * aW.x; if (aW.y > 0.) m += hu(aB.y, r) *
         .replace('#include <beginnormal_vertex>', 'mat4 mH = po(aF.x); if (aF.z > .01) mH = mH * (1. - aF.z) + po(aF.y) * aF.z; vec3 objectNormal = mat3(mH) * normal; vG = aE.y;')
         .replace('#include <begin_vertex>', 'vec3 transformed = (mH * vec4(position, 1.)).xyz; if (aO > .5 && aE.x < .5) transformed = vec3(0.);');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vG;').replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.), vG * .55);'); };
-    return m;
+    return Luz.mat(m, 'FIG');
   }
   // ---------- posturas calculadas de antemano ----------
   const suma = (c, f) => { f(c); };
@@ -74,11 +74,11 @@ mat4 po(float r){ mat4 m = hu(aB.x, r) * aW.x; if (aW.y > 0.) m += hu(aB.y, r) *
     fin() { this.m.count = this.n; this.m.visible = this.n > 0; this.m.instanceMatrix.needsUpdate = this.aF.needsUpdate = this.aE.needsUpdate = true; }
   }
   // ---------- jugador, calculado en vivo ----------
-  const porra = () => { const g = new T.Group(), m = c => new T.MeshLambertMaterial({ color: new T.Color(c).convertSRGBToLinear() }), a = (r0, r1, h, c, z) => { const o = new T.Mesh(new T.CylinderGeometry(r0, r1, h, 10), m(c)); o.rotation.x = PI / 2; o.position.z = z; g.add(o); }; a(.13, .11, 1.95, '#1d1d22', .72); a(.14, .14, .6, '#4a4a55', 0); a(.19, .19, .08, '#6a6a75', .32); return g; };
+  const porra = () => { const g = new T.Group(), m = c => Luz.mat(new T.MeshLambertMaterial({ color: new T.Color(c).convertSRGBToLinear() }), 'FIG'), a = (r0, r1, h, c, z) => { const o = new T.Mesh(new T.CylinderGeometry(r0, r1, h, 10), m(c)); o.rotation.x = PI / 2; o.position.z = z; g.add(o); }; a(.13, .11, 1.95, '#1d1d22', .72); a(.14, .14, .6, '#4a4a55', 0); a(.19, .19, .08, '#6a6a75', .32); return g; };
   // cadena con peso: cada eslabón tira del siguiente (posiciones en metros, en el mundo)
   const NE = 13, SEG = .2 * K, e1 = new T.Vector3(), e2 = new T.Vector3(), arriba = new T.Vector3(0, 1, 0), qe = new T.Quaternion(), qg = new T.Quaternion().setFromAxisAngle(arriba, PI / 2), uno = new T.Vector3(1, 1, 1), gi = new T.Matrix4();
   class Cadena {
-    constructor() { const m = c => new T.MeshLambertMaterial({ color: new T.Color(c).convertSRGBToLinear() }), g = new T.TorusGeometry(.1, .04, 5, 8); g.scale(.8, 1.45, 1); this.m = new T.InstancedMesh(g, m('#a4acb4'), NE); this.m.frustumCulled = false; this.ca = new T.Mesh(new T.BoxGeometry(.46, .4, .22), m('#d3a02c')); this.p = []; this.o = []; for (let i = 0; i < NE; i++) { this.p.push(new T.Vector3()); this.o.push(new T.Vector3()); } this.on = false; }
+    constructor() { const m = c => Luz.mat(new T.MeshLambertMaterial({ color: new T.Color(c).convertSRGBToLinear() }), 'FIG'), g = new T.TorusGeometry(.1, .04, 5, 8); g.scale(.8, 1.45, 1); this.m = new T.InstancedMesh(g, m('#a4acb4'), NE); this.m.frustumCulled = false; this.ca = new T.Mesh(new T.BoxGeometry(.46, .4, .22), m('#d3a02c')); this.p = []; this.o = []; for (let i = 0; i < NE; i++) { this.p.push(new T.Vector3()); this.o.push(new T.Vector3()); } this.on = false; }
     tick(dt, mano, suelo, G) { const p = this.p, o = this.o; if (!this.on || p[0].distanceTo(mano) > 3) { for (let i = 0; i < NE; i++) { p[i].copy(mano); p[i].y -= i * SEG; o[i].copy(p[i]); } this.on = true; }
       const n = Math.max(1, Math.min(6, Math.round(dt * 90))), h = Math.min(dt, .07) / n; e2.copy(p[0]); const de = e2.clone();
       for (let s = 1; s <= n; s++) { for (let i = 1; i < NE; i++) { e1.copy(p[i]); p[i].addScaledVector(e2.copy(p[i]).sub(o[i]), .985); p[i].y -= 10 * h * h; o[i].copy(e1); if (p[i].y < suelo + .03) p[i].y = suelo + .03; } p[0].copy(de).lerp(mano, s / n); for (let r = 0; r < 10; r++) for (let i = 1; i < NE; i++) { e1.copy(p[i]).sub(p[i - 1]); const d = e1.length() || 1, e = (d - SEG) / d; if (i === 1) p[1].addScaledVector(e1, -e); else { p[i].addScaledVector(e1, -e * .5); p[i - 1].addScaledVector(e1, e * .5); } } }
