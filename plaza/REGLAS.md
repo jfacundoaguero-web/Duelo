@@ -61,15 +61,42 @@ Un zombie tiene 60 de vida. Cada punto por encima del mínimo del arma suma un 2
 
 ## Tienda de deporte
 
-Está en el número 2 de la Grote Markt. Lo que no se puede usar por falta de habilidad no se puede coger, y el cartel dice cuántos puntos faltan.
+Está en los números 1 y 2 de la Grote Markt y tiene tres plantas, unidas por escaleras. El interior es inventado. Casi todo lo que se ve es decorado. Lo que se puede coger está en expositores con el borde amarillo encendido.
+
+| Planta | Qué se puede coger (P) | Jefe |
+|---|---|---|
+| Baja: lo básico | Raqueta, pelotas, zapatillas, espinilleras, guantes, linterna, vendas, bebida | |
+| Primera: mejores | Palo de hockey, petanca, mancuerna, arco básico, flechas, casco, mochila | 3 veces más fuerte que un zombie normal |
+| Segunda: los mejores | Bate, jabalinas, arco de competición, flechas, ballesta, virotes | 5 veces más fuerte |
+
+Lo que no se puede usar por falta de habilidad no se puede coger, y el cartel dice cuántos puntos faltan.
+
+### Los jefes
+
+«Más fuerte» se aplica a la vida y al daño (P):
+
+| | Vida | Daño de cada toque | Porrazos con 12 de Fuerza | Experiencia (P) |
+|---|---|---|---|---|
+| Zombie normal | 60 | 10 | 3 | 1 |
+| Jefe de la primera | 180 | 30 | 9 | 3 |
+| Jefe de la segunda | 300 | 50 | 15 | 5 |
+
+- Son más grandes (1,3 y 1,5 veces) y un golpe los para 3 y 5 veces menos tiempo. Si ya están atacando, el golpe no los para (P).
+- No salen de su planta. Si se les mata, vuelven en la ronda siguiente. No hace falta matarlos para acabar la ronda (P).
+- Los zombies normales sí suben las escaleras detrás de un jugador.
+
+### Lo que se lleva puesto
+
+Casco, espinilleras, guantes, zapatillas y mochila solo hacen efecto puestos. Al cogerlos sale el botón «Ponerse» durante 25 segundos, y en el panel del personaje se ponen y se quitan cuando se quiera. Se ven en el jugador, también en los demás móviles. Con el casco, el animal o el sombrero del personaje queda encima.
+
 
 | Objeto | Para qué | Peso (P) |
 |---|---|---|
-| Casco | 10 % menos de daño | 1 kg |
-| Espinilleras | 10 % menos de daño | 1 kg |
-| Guantes de boxeo | Los puñetazos hacen el doble | 1 kg |
-| Zapatillas de correr | 10 % más de velocidad | 1 kg |
-| Mochila | 10 kg más de carga | 1 kg |
+| Casco | Puesto: 10 % menos de daño | 1 kg |
+| Espinilleras | Puestas: 10 % menos de daño | 1 kg |
+| Guantes de boxeo | Puestos: los puñetazos hacen el doble | 1 kg |
+| Zapatillas de correr | Puestas: 10 % más de velocidad | 1 kg |
+| Mochila | Puesta: 10 kg más de carga | 1 kg |
 | Linterna | Alumbra delante (en la calle) | 1 kg |
 | Vendas (de 2 en 2) | Curan | 1 kg hasta 20 |
 | Bebida deportiva | Recupera todo el aire al cogerla | |
@@ -86,10 +113,14 @@ Porra, raqueta, palo, bate y arco básico pesan 1 kg; la cadena, 2; el arco de c
 
 ## Experiencia y niveles
 
-- 1 punto de experiencia por zombie, igual para todo el equipo.
+- 1 punto de experiencia por zombie (3 y 5 por los jefes de la tienda, P), igual para todo el equipo.
 - El primer nivel cuesta 100, y cada uno de los siguientes 50 más: 100, 150, 200, 250…
 - Cada nivel da 10 puntos: 1 a cada habilidad y 5 libres, que se reparten en el panel del personaje (se abre tocando el nivel).
 
 ## Cómo viaja por la red
 
-El móvil anfitrión lleva la ficha de cada jugador (`f`: tirada, habilidades, puntos libres, experiencia, nivel y objetos) y se la manda a su dueño cada vez que cambia. El dueño la guarda en su móvil y la manda al entrar o cuando cambia el anfitrión. El que dispara calcula el vuelo y avisa de a quién da; los demás solo lo dibujan.
+El móvil anfitrión lleva la ficha de cada jugador (`f`: tirada, habilidades, puntos libres, experiencia, nivel, objetos y lo que lleva puesto, `pue`) y se la manda a su dueño cada vez que cambia. El dueño la guarda en su móvil y la manda al entrar o cuando cambia el anfitrión. El que dispara calcula el vuelo y avisa de a quién da; los demás solo lo dibujan.
+
+## Las plantas de arriba
+
+El mapa por el que se anda tiene un solo nivel. Las dos plantas de arriba de la tienda están guardadas en unas filas de más al final de ese mapa, a una distancia fija de su sitio de verdad (`J.niveles`). Un jugador o un zombie que está arriba tiene ahí su `x` y su `z`. `W.rx` y `W.rz` dicen dónde se dibuja, y `W.suelo`, a qué altura. Las escaleras están en las dos plantas que unen, y `W.sube` cambia de una a otra a mitad de camino. Para medir entre dos personas que pueden estar en plantas distintas se usan `W.par`, `W.dist` y `W.vista2`.

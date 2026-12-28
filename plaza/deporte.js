@@ -7,13 +7,13 @@ window.Deporte = (() => {
   // BASE es el valor con el que todo queda como antes de que hubiera habilidades
   const BASE = 12, MIN = 4, DADO = [11, 30], LIBRES = 5;
   const H = {
-    carga: f => 15 + .5 * f.hab[0] + (f.inv.mochila ? 10 : 0),                                       // kilos
-    vel: f => lim(1 + .008 * (f.hab[1] - BASE), .9, 1.3) * (f.inv.zapa ? 1.1 : 1),                    // veces la velocidad de siempre
+    carga: f => 15 + .5 * f.hab[0] + (f.pue.mochila ? 10 : 0),                                       // kilos
+    vel: f => lim(1 + .008 * (f.hab[1] - BASE), .9, 1.3) * (f.pue.zapa ? 1.1 : 1),                    // veces la velocidad de siempre
     oido: f => lim(1 - .012 * (f.hab[1] - BASE), .4, 1.1),                                           // veces la distancia a la que te oyen
     aguante: f => 1 + .04 * (f.hab[2] - BASE),                                                       // veces los toques y la curación
     venda: f => Math.min(100, 40 * (1 + .03 * (f.hab[3] - BASE))),                                   // vida que da una venda
     suerte: f => Math.min(1.9, 1 + .04 * (f.hab[4] - BASE)),                                         // veces la probabilidad de encontrar algo
-    recibe: f => (f.inv.casco ? .9 : 1) * (f.inv.espin ? .9 : 1) };                                  // parte del daño que te llega
+    recibe: f => (f.pue.casco ? .9 : 1) * (f.pue.espin ? .9 : 1) };                                  // parte del daño que te llega
   const nivel = n => 100 + 50 * (n - 1); // experiencia para pasar del nivel n al siguiente
 
   /* ---------- armas ---------- */
@@ -35,23 +35,25 @@ window.Deporte = (() => {
     { k: 'ballesta', mod: 'ballesta', dano: 100, hab: 1, min: 60, cada: 3, para: .8, echa: .6, dist: { v: 58, g: 4, muni: 'virote', atra: 3 } }];
   const patada = { dano: 20, hab: 0, alcance: 1.9, arco: PI / 5, cada: 1.4, da: .4, para: 1.3, echa: 1.5 };
   // con mínimo, cada punto por encima suma un 2 %; sin mínimo se cuenta desde 12, y por debajo resta
-  const dano = (f, A) => A.dano * (A === armas[0] && f.inv.guantes ? 2 : 1) * (1 + .02 * (f.hab[A.hab] - (A.min || BASE)));
+  const dano = (f, A) => A.dano * (A === armas[0] && f.pue.guantes ? 2 : 1) * (1 + .02 * (f.hab[A.hab] - (A.min || BASE)));
 
   /* ---------- objetos ---------- */
   // kg: lo que pesa cada paquete; paq: cuántos caben en un paquete; lote: cuántos se cogen de una vez en la tienda
   const cosas = { porra: { kg: 1 }, cad: { kg: 2 }, raqueta: { kg: 1 }, pelota: { kg: 1, paq: 12, lote: 6 }, hockey: { kg: 1 }, bate: { kg: 1 }, petanca: { kg: 2, paq: 3, lote: 3 }, mancuerna: { kg: 8 }, casco: { kg: 1 }, espin: { kg: 1 }, guantes: { kg: 1 }, zapa: { kg: 1 },
     arco: { kg: 1 }, flecha: { kg: 1, paq: 12, lote: 12 }, arcoc: { kg: 3 }, ballesta: { kg: 4 }, virote: { kg: 1, paq: 12, lote: 12 }, jabalina: { kg: 1, paq: 1, lote: 2 }, mochila: { kg: 1 }, linterna: { kg: 1 }, ve: { kg: 1, paq: 20, lote: 2 }, bebida: { kg: 0 } };
   armas.forEach((A, i) => { if (cosas[A.k]) cosas[A.k].arma = i; }); const claves = Object.keys(cosas), suelta = new Set(['flecha', 'virote', 'pelota', 'petanca', 'jabalina']), porRonda = new Set(['ve', 'bebida']); // las primeras se recogen del suelo al pasar; las otras se cogen en la tienda una vez por ronda
+  // lo que se pone: solo sirve si se lleva puesto. El número es su sitio en lo que se envía a los demás
+  const pone = { mochila: 1, casco: 4, espin: 8, guantes: 16, zapa: 32 }, puesto = f => Object.keys(pone).reduce((s, k) => s | (f.pue[k] ? pone[k] : 0), 0);
   const pesa = (k, n) => !(n > 0) ? 0 : Math.ceil(n / (cosas[k].paq || 1)) * cosas[k].kg, peso = f => claves.reduce((s, k) => s + pesa(k, f.inv[k]), 0);
-  const cabe = (f, k, n = 1) => peso(f) - pesa(k, f.inv[k]) + pesa(k, (f.inv[k] || 0) + n) <= H.carga(f) + (k === 'mochila' ? 10 : 0);
+  const cabe = (f, k, n = 1) => peso(f) - pesa(k, f.inv[k]) + pesa(k, (f.inv[k] || 0) + n) <= H.carga(f);
   const puede = (f, a) => { const A = armas[a]; return !!A && (!A.min || f.hab[A.hab] >= A.min); }, tiene = (f, a) => a === 0 || !!armas[a] && f.inv[armas[a].k] > 0 && puede(f, a);
   // por qué no se puede coger algo de la tienda: null si se puede
   function falta(f, k, ronda) { const c = cosas[k], A = armas[c.arma]; if (A && !puede(f, c.arma)) return { m: 'hab', hab: A.hab, min: A.min, hay: f.hab[A.hab] }; if (porRonda.has(k) && f.tom[k] === ronda + 1) return { m: 'ronda' }; if (k === 'bebida') return null; if ((f.inv[k] || 0) >= (c.lote || 1)) return { m: 'ya' }; if (!cabe(f, k, c.lote || 1)) return { m: 'peso' }; return null; }
 
   /* ---------- la ficha de un jugador ---------- */
-  const nueva = (dad, hab) => ({ dad: dad || [12, 24, 24], hab: hab || [12, 12, 12, 12, 12], lib: 0, xp: 0, niv: 1, inv: { porra: 1 }, tom: {} });
+  const nueva = (dad, hab) => ({ dad: dad || [12, 24, 24], hab: hab || [12, 12, 12, 12, 12], lib: 0, xp: 0, niv: 1, inv: { porra: 1 }, pue: {}, tom: {} });
   const ent = (v, a, b) => Number.isFinite(v) ? lim(Math.round(v), a, b) : a;
-  function sana(f) { if (!f || !Array.isArray(f.hab) || f.hab.length !== 5 || !f.inv) return null; const o = nueva((f.dad || []).slice(0, 3).map(v => ent(v, ...DADO)), f.hab.map(v => ent(v, MIN, 999))); o.lib = ent(f.lib, 0, 999); o.xp = ent(f.xp, 0, 1e6); o.niv = ent(f.niv, 1, 99); o.inv = {}; for (const k of claves) if (f.inv[k] > 0) o.inv[k] = ent(f.inv[k], 0, 99); for (const k of porRonda) if (f.tom && f.tom[k] > 0) o.tom[k] = ent(f.tom[k], 0, 1e6); return o; }
+  function sana(f) { if (!f || !Array.isArray(f.hab) || f.hab.length !== 5 || !f.inv) return null; const o = nueva((f.dad || []).slice(0, 3).map(v => ent(v, ...DADO)), f.hab.map(v => ent(v, MIN, 999))); o.lib = ent(f.lib, 0, 999); o.xp = ent(f.xp, 0, 1e6); o.niv = ent(f.niv, 1, 99); o.inv = {}; for (const k of claves) if (f.inv[k] > 0) o.inv[k] = ent(f.inv[k], 0, 99); for (const k in pone) if (o.inv[k] && (!f.pue || f.pue[k])) o.pue[k] = 1; for (const k of porRonda) if (f.tom && f.tom[k] > 0) o.tom[k] = ent(f.tom[k], 0, 1e6); return o; }
   function gana(f, n) { let s = 0; f.xp += n; while (f.xp >= nivel(f.niv)) { f.xp -= nivel(f.niv); f.niv++; f.hab = f.hab.map(v => v + 1); f.lib += LIBRES; s++; } return s; }
 
   /* ---------- textos ---------- */
@@ -61,9 +63,9 @@ window.Deporte = (() => {
   const nom = (k, l) => NOM[l][k], n0 = v => String(Math.round(v)), pct = v => (v < 0 ? '−' : '+') + Math.abs(Math.round(v * 100)) + ' %';
   // qué hace un objeto, con los números de quien lo mira
   function hace(k, f, l) { const e = l === 'es', a = cosas[k].arma; if (a !== undefined) { const A = armas[a], d = puede(f, a) ? dano(f, A) : A.dano, g = Math.ceil((60 - .001) / Math.max(1, d)); return (e ? `${n0(d)} de daño: mata en ${g} ${g > 1 ? 'golpes' : 'golpe'}` : `${n0(d)} damage: kills in ${g} ${g > 1 ? 'hits' : 'hit'}`) + (k === 'ballesta' ? (e ? '. Atraviesa hasta 3 zombies' : '. Goes through up to 3 zombies') : '') + (k.startsWith('arco') ? (e ? '. Usa flechas' : '. Uses arrows') : k === 'ballesta' ? (e ? '. Usa virotes' : '. Uses bolts') : ''); }
-    return ({ casco: ['10 % menos de daño', '10% less damage'], espin: ['10 % menos de daño', '10% less damage'], guantes: ['Los puñetazos hacen el doble de daño', 'Punches do double damage'], zapa: ['10 % más de velocidad', '10% more speed'], flecha: ['Para los arcos. Se recuperan', 'For the bows. You can get them back'], virote: ['Para la ballesta. Se recuperan', 'For the crossbow. You can get them back'], mochila: ['Cargas 10 kg más', 'Carry 10 kg more'], linterna: ['Alumbra delante de ti', 'Lights the way ahead'], ve: [`Cada una cura ${n0(H.venda(f))} de vida`, `Each one heals ${n0(H.venda(f))}`], bebida: ['Recuperas todo el aire', 'Full stamina'] })[k][e ? 0 : 1]; }
+    return ({ casco: ['Puesto: 10 % menos de daño', 'Worn: 10% less damage'], espin: ['Puestas: 10 % menos de daño', 'Worn: 10% less damage'], guantes: ['Puestos: los puñetazos hacen el doble de daño', 'Worn: punches do double damage'], zapa: ['Puestas: 10 % más de velocidad', 'Worn: 10% more speed'], flecha: ['Para los arcos. Se recuperan', 'For the bows. You can get them back'], virote: ['Para la ballesta. Se recuperan', 'For the crossbow. You can get them back'], mochila: ['Puesta: cargas 10 kg más', 'Worn: carry 10 kg more'], linterna: ['Alumbra delante de ti', 'Lights the way ahead'], ve: [`Cada una cura ${n0(H.venda(f))} de vida`, `Each one heals ${n0(H.venda(f))}`], bebida: ['Recuperas todo el aire', 'Full stamina'] })[k][e ? 0 : 1]; }
   // qué hace cada habilidad con esos puntos
-  function efecto(i, f, l) { const e = l === 'es', p = armas[1], v = H.vel({ ...f, inv: {} }) - 1; return [() => e ? `Porra: ${n0(dano(f, p))} de daño. Cargas ${H.carga(f)} kg` : `Baton: ${n0(dano(f, p))} damage. Carry ${H.carga(f)} kg`, () => (e ? `Velocidad ${pct(v)}. Ruido ${pct(H.oido(f) - 1)}` : `Speed ${pct(v)}. Noise ${pct(H.oido(f) - 1)}`), () => e ? `Aguantas ${(10 * H.aguante(f)).toFixed(1).replace('.0', '').replace('.', ',')} toques. Curación ${pct(H.aguante(f) - 1)}` : `Take ${(10 * H.aguante(f)).toFixed(1).replace('.0', '')} hits. Healing ${pct(H.aguante(f) - 1)}`, () => e ? `Cada venda cura ${n0(H.venda(f))} de vida` : `Each bandage heals ${n0(H.venda(f))}`, () => e ? `Encuentras algo en ${n0(50 * H.suerte(f))} de cada 100 zombies` : `Find something on ${n0(50 * H.suerte(f))} of 100 zombies`][i](); }
+  function efecto(i, f, l) { const e = l === 'es', p = armas[1], v = H.vel({ ...f, pue: {} }) - 1; return [() => e ? `Porra: ${n0(dano(f, p))} de daño. Cargas ${H.carga(f)} kg` : `Baton: ${n0(dano(f, p))} damage. Carry ${H.carga(f)} kg`, () => (e ? `Velocidad ${pct(v)}. Ruido ${pct(H.oido(f) - 1)}` : `Speed ${pct(v)}. Noise ${pct(H.oido(f) - 1)}`), () => e ? `Aguantas ${(10 * H.aguante(f)).toFixed(1).replace('.0', '').replace('.', ',')} toques. Curación ${pct(H.aguante(f) - 1)}` : `Take ${(10 * H.aguante(f)).toFixed(1).replace('.0', '')} hits. Healing ${pct(H.aguante(f) - 1)}`, () => e ? `Cada venda cura ${n0(H.venda(f))} de vida` : `Each bandage heals ${n0(H.venda(f))}`, () => e ? `Encuentras algo en ${n0(50 * H.suerte(f))} de cada 100 zombies` : `Find something on ${n0(50 * H.suerte(f))} of 100 zombies`][i](); }
 
   /* ---------- modelos, en metros: el mango en el origen y lo largo hacia +z ---------- */
   const V = (x, y, z) => new T.Vector3(x, y, z), geo = {};
@@ -103,8 +105,8 @@ window.Deporte = (() => {
   const pon = (k, x, y, z, q, s = 1, luz = 1) => { const o = de(k); if (o.count >= MAX) return; o.setMatrixAt(o.count, m4.compose(p0.set(x, y, z), q, e3.set(s, s, s))); o.setColorAt(o.count, cl.setRGB(luz, luz, luz)); o.count++; };
   const dib = { empieza(sc) { esc = sc; for (const o of mallas.values()) o.count = 0; }, fin() { for (const o of mallas.values()) { o.visible = o.count > 0; o.instanceMatrix.needsUpdate = true; o.instanceColor.needsUpdate = true; } },
     // o: { k, p, r } de W.datos.deporte; sel: el que tienes delante; mal: no se puede coger
-    enTienda(o, sel, mal, t) { const [q, y, n, g] = estante[o.k] || [NADA, 0, 1], s = sel ? 1.12 + .05 * Math.sin(t * 6) : 1, l = mal ? .32 : sel ? 1.35 : 1; q0.setFromAxisAngle(eY, o.r); if (g) q0.multiply(q1.setFromAxisAngle(eY, g)); q0.multiply(q); for (let i = 0; i < n; i++) { const d = n > 1 ? (i - (n - 1) / 2) * (n > 3 ? .035 : .12) : 0; pon(o.k, o.p[0] + Math.cos(o.r) * d, o.p[1] + y, o.p[2] - Math.sin(o.r) * d, q0, s, l); } },
-    enSuelo(o) { const lar = cosas[o.k].arma >= 0 && !['pelota', 'petanca', 'mancuerna'].includes(o.k); q0.setFromAxisAngle(eY, o.id * 2.4); pon(o.k, o.x, (o.y || 0) + (o.k === 'pelota' || o.k === 'petanca' ? .05 : lar || suelta.has(o.k) ? .03 : .01), o.z, q0, o.k === 'flecha' || o.k === 'virote' ? 1.25 : 1); },
+    enTienda(o, sel, mal, t) { const W = window.Mundo, X = W.rx(o.p[0], o.p[2]), Z = W.rz(o.p[0], o.p[2]); const [q, y, n, g] = estante[o.k] || [NADA, 0, 1], s = sel ? 1.12 + .05 * Math.sin(t * 6) : 1, l = mal ? .32 : sel ? 1.35 : 1; q0.setFromAxisAngle(eY, o.r); if (g) q0.multiply(q1.setFromAxisAngle(eY, g)); q0.multiply(q); for (let i = 0; i < n; i++) { const d = n > 1 ? (i - (n - 1) / 2) * (n > 3 ? .035 : .12) : 0; pon(o.k, X + Math.cos(o.r) * d, o.p[1] + y, Z - Math.sin(o.r) * d, q0, s, l); } },
+    enSuelo(o) { const lar = cosas[o.k].arma >= 0 && !['pelota', 'petanca', 'mancuerna'].includes(o.k); q0.setFromAxisAngle(eY, o.id * 2.4); pon(o.k, window.Mundo.rx(o.x, o.z), (o.y || 0) + (o.k === 'pelota' || o.k === 'petanca' ? .05 : lar || suelta.has(o.k) ? .03 : .01), window.Mundo.rz(o.x, o.z), q0, o.k === 'flecha' || o.k === 'virote' ? 1.25 : 1); },
     vuela(k, p, v) { q0.setFromUnitVectors(eZ, e3.copy(v).normalize()); pon(k, p.x, p.y, p.z, q0, k === 'flecha' || k === 'virote' ? 1.3 : 1); } };
-  return { BASE, MIN, DADO, LIBRES, H, nivel, armas, patada, dano, cosas, claves, suelta, pesa, peso, cabe, puede, tiene, falta, nueva, sana, gana, nom, CORTO, hace, efecto, modelo, material, dib };
+  return { BASE, MIN, DADO, LIBRES, H, nivel, armas, patada, dano, cosas, claves, suelta, pone, puesto, pesa, peso, cabe, puede, tiene, falta, nueva, sana, gana, nom, CORTO, hace, efecto, modelo, material, dib };
 })();
