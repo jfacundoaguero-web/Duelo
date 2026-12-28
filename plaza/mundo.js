@@ -1,6 +1,7 @@
 // El escenario: carga la plaza y los interiores, abre y cierra puertas y dice por dónde se puede andar.
 window.Mundo = (() => {
   const T = window.THREE, W = { puertas: [], sitios: [], listo: false, catedral: false }, tex = {}, mats = {}, zonas = {};
+  let nz0, zl = 1e9, NI = null, ES = [];                        // plantas de arriba: van en filas de más al final del mapa (zl: dónde empiezan), a una distancia fija de su sitio de verdad
   let E, imgs, nx, nz, x0, z0, cs, M, D;                        // M: casillas (1 cerrado, 2 alto, 4 y 8 escalones); D: metros hasta lo cerrado
   async function baja(u, f) {
     const r = await fetch(u); if (!r.ok) throw Error(u + ' ' + r.status);
@@ -22,7 +23,7 @@ window.Mundo = (() => {
     let q;
     if (m === 'pane') q = new T.MeshBasicMaterial({ color: 0xa9c4d6, transparent: true, opacity: .2, depthWrite: false });
     else if (m === 'glow' || dentro) q = new T.MeshBasicMaterial(o);
-    else if (m === 'signb') q = new T.MeshBasicMaterial(o); else q = Luz.mat(new T.MeshLambertMaterial(o), m === 'cobble' ? 'SUELO' : m === 'wtex' ? 'VENT' : '');
+    else if (m === 'signb' || m === 'depor') q = new T.MeshBasicMaterial(o); else q = Luz.mat(new T.MeshLambertMaterial(o), m === 'cobble' ? 'SUELO' : m === 'wtex' ? 'VENT' : '');
     if (m === 'glow' && !dentro) Luz.brillo(q);
     if (dentro) q.fog = false;
     return mats[id] = q;
@@ -45,7 +46,25 @@ window.Mundo = (() => {
   const casilla = (x, z) => { const i = Math.floor((x - x0) / cs), j = Math.floor((z - z0) / cs); return i < 2 || j < 2 || i >= nx - 2 || j >= nz - 2 ? -1 : j * nx + i; };
   W.libre = (x, z) => { const k = casilla(x, z); return k >= 0 && !(M[k] & 1); };
   W.alto = (x, z) => { const k = casilla(x, z); return k < 0 || (M[k] & 2) > 0; };
-  W.suelo = (x, z) => { const k = casilla(x, z), v = k < 0 ? 0 : M[k]; return v & 8 ? .4 : v & 4 ? .2 : 0; };
+  /* ---------- plantas ---------- */
+  // un punto de una planta de arriba se guarda desplazado; rx y rz dan dónde está de verdad, y suelo, a qué altura
+  const piso = W.piso = (x, z) => z < zl ? 0 : x < NI.xm ? 1 : 2;
+  W.rx = (x, z) => z < zl ? x : x - NI.d[x < NI.xm ? 0 : 1][0]; W.rz = (x, z) => z < zl ? z : z - NI.d[x < NI.xm ? 0 : 1][1];
+  const ox = n => n ? NI.d[n - 1][0] : 0, oz = n => n ? NI.d[n - 1][1] : 0;
+  // cuánto se ha subido de una escalera (0 abajo, 1 arriba), o -1 si no se está en ella. q: la planta en la que se está
+  const enEsc = (e, x, z, q) => { if (q !== e.n && q !== e.n + 1) return -1; const X = x - ox(q) - e.a[0], Z = z - oz(q) - e.a[1], t = X * e.ux + Z * e.uz; return t < -.05 || t > e.l + .05 || Math.abs(X * e.uz - Z * e.ux) > e.w / 2 + .1 ? -1 : Math.max(0, Math.min(1, t / e.l)); };
+  const cercaEsc = (x, z) => z >= zl || NI && Math.abs(x - NI.c[0]) < 14 && Math.abs(z - NI.c[1]) < 14;
+  W.escalera = (x, z) => { if (!cercaEsc(x, z)) return false; const q = piso(x, z); return ES.some(e => enEsc(e, x, z, q) >= 0); };
+  // al pasar de la mitad de una escalera se cambia de planta. Devuelve si ha cambiado
+  W.sube = o => { if (!cercaEsc(o.x, o.z)) return false; const q = piso(o.x, o.z); for (const e of ES) { const t = enEsc(e, o.x, o.z, q); if (t < 0) continue; const m = q === e.n && t > .6 ? q + 1 : q === e.n + 1 && t < .4 ? e.n : q; if (m !== q) { o.x += ox(m) - ox(q); o.z += oz(m) - oz(q); return true; } } return false; };
+  // dos puntos en una misma planta, si se puede: [ax, az, bx, bz]. Desde una escalera se ven las dos que une
+  const par = [0, 0, 0, 0]; W.par = (ax, az, bx, bz) => { par[0] = ax; par[1] = az; par[2] = bx; par[3] = bz; if (az < zl && bz < zl) return par; const p = piso(ax, az), q = piso(bx, bz); if (p === q) return par; if (Math.abs(p - q) > 1) return null; const e = ES[Math.min(p, q)]; if (enEsc(e, bx, bz, q) >= 0) { par[2] += ox(p) - ox(q); par[3] += oz(p) - oz(q); return par; } if (enEsc(e, ax, az, p) >= 0) { par[0] += ox(q) - ox(p); par[1] += oz(q) - oz(p); return par; } return null; };
+  W.dist = (ax, az, bx, bz) => { if (az < zl && bz < zl) return Math.hypot(ax - bx, az - bz); const p = W.par(ax, az, bx, bz); return p ? Math.hypot(p[0] - p[2], p[1] - p[3]) : Math.hypot(W.rx(ax, az) - W.rx(bx, bz), W.rz(ax, az) - W.rz(bx, bz)) + 4 * Math.abs(piso(ax, az) - piso(bx, bz)); };
+  W.vista2 = (ax, az, bx, bz, alto) => { const p = W.par(ax, az, bx, bz); return p ? W.recta(p[0], p[1], p[2], p[3], alto) : 0; };
+  // entre qué alturas puede estar la cámara en la tienda
+  W.alturas = (x, z) => { const q = piso(x, z); let a = q, b = q; for (const e of ES) if (enEsc(e, x, z, q) >= 0) { a = e.n; b = e.n + 1; } return [NI.y[a] + .25, NI.y[b] + [3.4, 3.35, 2.6][b]]; };
+  W.jefes = () => NI.jefe;
+  W.suelo = (x, z) => { if (cercaEsc(x, z)) { const q = piso(x, z); for (const e of ES) { const t = enEsc(e, x, z, q); if (t >= 0) return e.y0 + (e.y1 - e.y0) * t; } if (q) return NI.y[q]; } const k = casilla(x, z), v = k < 0 ? 0 : M[k]; return v & 8 ? .4 : v & 4 ? .2 : 0; };
   const df = W.df = (x, z) => { const u = (x - x0) / cs - .5, v = (z - z0) / cs - .5, i = Math.floor(u), j = Math.floor(v); if (i < 1 || j < 1 || i > nx - 3 || j > nz - 3) return 0; const a = u - i, b = v - j, k = j * nx + i; return ((D[k] * (1 - a) + D[k + 1] * a) * (1 - b) + (D[k + nx] * (1 - a) + D[k + nx + 1] * a) * b) / 2000 - cs * .5; };
   // mueve un cuerpo de radio r sin atravesar paredes ni puertas cerradas
   W.mueve = (o, dx, dz, r, santuario) => {
@@ -62,7 +81,7 @@ window.Mundo = (() => {
   W.puertaCorta = (ax, az, bx, bz) => { for (const p of W.puertas) { if (p.k >= .55 || Math.abs(p.c[0] - ax) > 8 || Math.abs(p.c[2] - az) > 8) continue; const s = (x, z) => (x - p.c[0]) * -p.uz + (z - p.c[2]) * p.ux, a = s(ax, az), b = s(bx, bz); if (a * b < 0) { const t = a / (a - b), x = ax + (bx - ax) * t, z = az + (bz - az) * t; if (Math.abs((x - p.c[0]) * p.ux + (z - p.c[2]) * p.uz) < p.m + .1) return t; } } return 0; };
   // hasta dónde llega una línea sin chocar con algo alto (para la cámara) o con cualquier cosa (para los zombies)
   W.recta = (ax, az, bx, bz, alto) => { const L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / .12) || 1, p = W.puertaCorta(ax, az, bx, bz) || 1; for (let i = 1; i <= n; i++) { const t = i / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t; if (t > p) return p; if (alto ? W.alto(x, z) && (W.alto(x + .15, z) || W.alto(x - .15, z) || W.alto(x, z + .15) || W.alto(x, z - .15)) : df(x, z) < .2) return (i - 1) / n; } return p; };
-  W.enSitio = (x, z, m = 0) => { for (const s of W.sitios) { const [cx, cz, hx, hz, a] = s.caja, c = Math.cos(a), n = Math.sin(a), u = (x - cx) * c - (z - cz) * n, v = (x - cx) * n + (z - cz) * c; if (Math.abs(u) < hx + m && Math.abs(v) < hz + m) { if (s.id === 'catedral' && !m) { dentroIglesia = dentroIglesia || iglesia(s); if (!dentroIglesia.has(Math.floor((z - z0) / cs) * nx + Math.floor((x - x0) / cs))) continue; } return s; } } return null; };
+  W.enSitio = (x, z, m = 0) => { if (z >= zl) return NI.s; for (const s of W.sitios) { const [cx, cz, hx, hz, a] = s.caja, c = Math.cos(a), n = Math.sin(a), u = (x - cx) * c - (z - cz) * n, v = (x - cx) * n + (z - cz) * c; if (Math.abs(u) < hx + m && Math.abs(v) < hz + m) { if (s.id === 'catedral' && !m) { dentroIglesia = dentroIglesia || iglesia(s); if (!dentroIglesia.has(Math.floor((z - z0) / cs) * nx + Math.floor((x - x0) / cs))) continue; } return s; } } return null; };
   // la caja de la catedral coge también trozos de calle: se marca lo que queda de puertas adentro
   let dentroIglesia = null; function iglesia(s) {
     const V = new Set(), P = W.puertas.filter(p => p.sitio === 'catedral' && p.calle), q = [Math.floor((s.caja[1] - z0) / cs) * nx + Math.floor((s.caja[0] - x0) / cs)]; V.add(q[0]);
@@ -70,16 +89,18 @@ window.Mundo = (() => {
     return V; }
 
   // ---------- caminos de los zombies hacia un jugador, en casillas de 60 cm ----------
-  const Q = 3; let cx, cz, base, cola, une; // une: 1 = se pasa a la casilla de la derecha, 2 = a la de abajo
+  const Q = 3; let gem = null, cx, cz, base, cola, une; // une: 1 = se pasa a la casilla de la derecha, 2 = a la de abajo
   function gruesa() { cx = Math.floor(nx / Q); cz = Math.floor(nz / Q); base = new Uint8Array(cx * cz); cola = new Int32Array(cx * cz); for (let j = 1; j < cz - 1; j++) for (let i = 1; i < cx - 1; i++) { let m = 0; for (let a = 0; a < Q; a++) for (let b = 0; b < Q; b++) m = Math.max(m, D[(j * Q + b) * nx + i * Q + a]); base[j * cx + i] = m > 780 ? 1 : 0; }
     une = new Uint8Array(cx * cz); const pasa = (i, j, w, h) => { let a = -1, b = -1, A = 0, B = 0; const c = w * h, v = []; for (let k = 0; k < c; k++) { const x = k % w, z = k / w | 0, d = D[(j * Q + z) * nx + i * Q + x]; v[k] = d > 0; if (x < Q && z < Q) { if (d > A) { A = d; a = k; } } else if (d > B) { B = d; b = k; } } if (a < 0 || b < 0) return 0; const q = [a]; v[a] = false; while (q.length) { const k = q.pop(); if (k === b) return 1; const x = k % w; if (x && v[k - 1]) { v[k - 1] = false; q.push(k - 1); } if (x < w - 1 && v[k + 1]) { v[k + 1] = false; q.push(k + 1); } if (v[k - w]) { v[k - w] = false; q.push(k - w); } if (v[k + w]) { v[k + w] = false; q.push(k + w); } } return 0; };
     for (let j = 1; j < cz - 1; j++) for (let i = 1; i < cx - 1; i++) une[j * cx + i] = pasa(i, j, 2 * Q, Q) | pasa(i, j, Q, 2 * Q) << 1; }
+  // las casillas de una escalera están en las dos plantas que une: son la misma
+  function gemelas() { gem = new Map(); for (const e of ES) { const dk = (ox(e.n + 1) - ox(e.n)) / cs / Q, dj = (oz(e.n + 1) - oz(e.n)) / cs / Q, D2 = Math.round(dj) * cx + Math.round(dk); for (let t = .3; t < e.l; t += .15) { const X = e.a[0] + ox(e.n) + e.ux * t, Z = e.a[1] + oz(e.n) + e.uz * t, k = Math.floor((Z - z0) / cs / Q) * cx + Math.floor((X - x0) / cs / Q); if (base[k] && base[k + D2]) { gem.set(k, [...new Set([...(gem.get(k) || []), k + D2])]); gem.set(k + D2, [...new Set([...(gem.get(k + D2) || []), k])]); } } } }
   const unido = (k, d) => d === 1 ? une[k] & 1 : d === -1 ? une[k - 1] & 1 : d > 0 ? une[k] & 2 : une[k - cx] & 2;
   W.campo = (f, x, z, max, abiertas) => { // f guarda los pasos hasta el jugador (0 = no llega); abiertas: como si no hubiera puertas
     f = f || { v: new Uint16Array(cx * cz), t: [] }; for (const k of f.t) f.v[k] = 0; f.t.length = 0;
-    const cel = (x, z) => Math.floor((z - z0) / cs / Q) * cx + Math.floor((x - x0) / cs / Q), tapa = []; for (const p of abiertas ? [] : W.puertas) { const cat = p.sitio === 'catedral'; if (p.k >= .55 && !cat) continue; if (Math.abs(p.c[0] - x) > max || Math.abs(p.c[2] - z) > max) continue; for (let t = -p.m; t <= p.m + .01; t += .2) { const k = cel(p.c[0] + p.ux * t, p.c[2] + p.uz * t); if (base[k]) { base[k] = 0; tapa.push(k); } } }
+    const cel = (x, z) => Math.floor((z - z0) / cs / Q) * cx + Math.floor((x - x0) / cs / Q), tapa = []; const xr = W.rx(x, z), zr = W.rz(x, z); for (const p of abiertas ? [] : W.puertas) { const cat = p.sitio === 'catedral'; if (p.k >= .55 && !cat) continue; if (Math.abs(p.c[0] - xr) > max || Math.abs(p.c[2] - zr) > max) continue; for (let t = -p.m; t <= p.m + .01; t += .2) { const k = cel(p.c[0] + p.ux * t, p.c[2] + p.uz * t); if (base[k]) { base[k] = 0; tapa.push(k); } } }
     let k0 = cel(x, z), a = 0, b = 0; f.k0 = k0; f.v[k0] = 1; f.t.push(k0); cola[b++] = k0; const lim = Math.round(max / (cs * Q)) + 1, dd = [1, -1, cx, -cx];
-    while (a < b) { const k = cola[a++], v = f.v[k]; if (v >= lim) continue; for (const d of dd) { const q = k + d; if (!f.v[q] && unido(k, d) && (base[q] || v < 3 && !tapa.includes(q) && W.libre(...W.centro(q)))) { f.v[q] = v + 1; f.t.push(q); cola[b++] = q; } } }
+    while (a < b) { const k = cola[a++], v = f.v[k]; if (gem.has(k)) for (const q of gem.get(k)) if (!f.v[q]) { f.v[q] = v; f.t.push(q); cola[b++] = q; } if (v >= lim) continue; for (const d of dd) { const q = k + d; if (!f.v[q] && unido(k, d) && (base[q] || v < 3 && !tapa.includes(q) && W.libre(...W.centro(q)))) { f.v[q] = v + 1; f.t.push(q); cola[b++] = q; } } }
     for (const k of tapa) base[k] = 1; return f;
   };
   W.centro = k => [x0 + (k % cx + .5) * cs * Q, z0 + (Math.floor(k / cx) + .5) * cs * Q];
@@ -92,8 +113,8 @@ window.Mundo = (() => {
   W.zona = id => zonas[id];
   W.calle = (x, z) => { let b = '', m = 70; for (const c of W.calles) for (const l of c.l) for (let i = 1; i < l.length; i++) { const p = l[i - 1], q = l[i], a = q[0] - p[0], d = q[1] - p[1], k = Math.max(0, Math.min(1, ((x - p[0]) * a + (z - p[1]) * d) / (a * a + d * d || 1))), e = Math.hypot(x - p[0] - k * a, z - p[1] - k * d); if (e < m) { m = e; b = c.n; } } return b; };
   W.carga = async (S, prog) => {
-    const [a, t] = await Promise.all([baja('plaza.bin.gz?v=8', prog), fetch('texturas.json?v=8').then(r => r.json())]); imgs = t;
-    E = lee(await abre(a)); const J = E.J, m = J.mapa; Luz.mapa(imgs.luz, J.luz); ({ x0, z0, cs, nx, nz } = m); M = new Uint8Array(E.buf, E.o + m.d[0], m.d[1]); distancias(); gruesa();
+    const [a, t] = await Promise.all([baja('plaza.bin.gz?v=9', prog), fetch('texturas.json?v=9').then(r => r.json())]); imgs = t;
+    E = lee(await abre(a)); const J = E.J, m = J.mapa; Luz.mapa(imgs.luz, J.luz); ({ x0, z0, cs, nx, nz, nz0 } = m); { const n = J.niveles; zl = z0 + nz0 * cs; NI = { ...n, xm: (n.d[1][0] + n.d[0][0]) / 2 + J.sitios[0].caja[0], c: J.sitios[0].caja, s: J.sitios[0] }; ES = n.esc.map(e => { const a = e.b[0] - e.a[0], b = e.b[1] - e.a[1], l = Math.hypot(a, b); return { ...e, l, ux: a / l, uz: b / l }; }); } M = new Uint8Array(E.buf, E.o + m.d[0], m.d[1]); distancias(); gruesa(); gemelas();
     W.datos = J; W.sitios = J.sitios;
     for (const id in J.zonas) { const g = zonas[id] = new T.Group(); for (const q of J.zonas[id]) { const o = malla(E, q, id !== 'plaza'); o.matrixAutoUpdate = false; o.updateMatrix(); g.add(o); } S.add(g); }
     const PG = new T.Group(); S.add(PG);
@@ -117,14 +138,15 @@ window.Mundo = (() => {
   function giro() { for (const d of W.puertas) { const e = d.k * d.k * (3 - 2 * d.k); for (const g of d.H) g.rotation.y = g.userData.h.ang + g.userData.h.giro * e * 1.5; } }
   W.abre = (i, v) => { const d = W.puertas[i]; if (d && !d.llave) d.to = v ? 1 : 0; };
   W.bits = () => W.puertas.reduce((s, d, i) => s | (d.to ? 1 << i : 0), 0); W.ponBits = b => W.puertas.forEach((d, i) => { if (!d.llave) d.to = b >> i & 1; });
-  W.tick = (dt, x, z) => {
+  W.tick = (dt, X, Z) => { const x = W.rx(X, Z), z = W.rz(X, Z), pi = piso(X, Z);
     let mv = false; for (const d of W.puertas) if (d.k !== d.to) { d.k = d.to > d.k ? Math.min(1, d.k + dt * 2.2) : Math.max(0, d.k - dt * 2.2); mv = true; } if (mv) giro();
-    const den = W.enSitio(x, z), cat = den && den.id === 'catedral', calles = W.puertas.filter(p => p.sitio === 'catedral' && /Calle/.test(p.id)), alguna = calles.some(p => p.k > 0);
-    for (const s of W.sitios) { const g = zonas[s.id]; if (!g) continue; g.visible = s.id === 'catedral' ? cat || calles.some(p => p.k > 0 && Math.hypot(p.c[0] - x, p.c[2] - z) < 45) : !cat && Math.hypot(s.p[0] - x, s.p[2] - z) < (s.id === 'denbeer' ? 48 : 34); }
+    const den = W.enSitio(X, Z), cat = den && den.id === 'catedral', calles = W.puertas.filter(p => p.sitio === 'catedral' && /Calle/.test(p.id)), alguna = calles.some(p => p.k > 0);
+    for (const s of W.sitios) { const g = zonas[s.id]; if (!g) continue; g.visible = s.id === 'catedral' ? cat || calles.some(p => p.k > 0 && Math.hypot(p.c[0] - x, p.c[2] - z) < 45) : !cat && Math.hypot(s.p[0] - x, s.p[2] - z) < (s.id === 'denbeer' ? 48 : s.id === 'deporte' ? 75 : 34); }
+    { const e = den && den.id === 'deporte'; zonas.deporte1.visible = !!e; zonas.deporte2.visible = e && pi > 0; if (pi === 2) zonas.deporte.visible = false; }
     zonas.plaza.visible = !cat || alguna; if (zonas.plaza.visible) for (const o of zonas.plaza.children) { const e = o.userData.e; if (e) o.visible = Math.hypot(e[0] - x, e[1] - z) - e[2] < W.vista; } for (const d of W.puertas) for (const g of d.H) g.visible = Math.hypot(d.c[0] - x, d.c[2] - z) < 70 && (d.calle || den && den.id === d.sitio || Math.hypot(d.c[0] - x, d.c[2] - z) < 30);
     return den;
   };
-  W.minimapa = () => { const c = document.createElement('canvas'), k = 3; c.width = nx / k; c.height = nz / k; const g = c.getContext('2d'), d = g.createImageData(c.width, c.height), q = new Uint32Array(d.data.buffer), col = (r, g, b) => 0xff000000 | b << 16 | g << 8 | r, casa = col(66, 82, 104), agua = col(74, 140, 200), verde = col(176, 208, 168), calle = col(214, 224, 234);
+  W.minimapa = () => { const c = document.createElement('canvas'), k = 3; c.width = nx / k; c.height = nz0 / k; const g = c.getContext('2d'), d = g.createImageData(c.width, c.height), q = new Uint32Array(d.data.buffer), col = (r, g, b) => 0xff000000 | b << 16 | g << 8 | r, casa = col(66, 82, 104), agua = col(74, 140, 200), verde = col(176, 208, 168), calle = col(214, 224, 234);
     for (let j = 0; j < c.height; j++) for (let i = 0; i < c.width; i++) { const a = j * k * nx + i * k + nx + 1, v = M[a]; q[j * c.width + i] = v & 16 ? agua : v & 1 && (M[a + 1] & M[a + nx] & M[a - 1] & M[a - nx] & 1) ? casa : v & 32 ? verde : calle; } g.putImageData(d, 0, 0);
     for (const s of W.sitios) { const [x, z, hx, hz, a] = s.caja; g.save(); g.translate((x - x0) / cs / k, (z - z0) / cs / k); g.rotate(-a); g.fillStyle = s.id === 'catedral' ? '#4f8fd0' : '#e0a53a'; g.globalAlpha = .75; g.fillRect(-hx / cs / k, -hz / cs / k, 2 * hx / cs / k, 2 * hz / cs / k); g.restore(); } return { c, x0, z0, e: 1 / cs / k }; };
   return W;
