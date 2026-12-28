@@ -1,0 +1,12 @@
+import {createRequire} from 'module';import fs from 'fs';const {chromium}=createRequire('/')('playwright');
+const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});
+const go=async(o)=>{const c=await b.newContext(o),p=await c.newPage();p.on('pageerror',e=>console.log('ERR',e.message));await c.route('**/three.min.js',r=>r.fulfill({path:'../three.min.js',contentType:'text/javascript'}));await p.goto(new URL('./index.html',import.meta.url).href);await p.waitForTimeout(700);return p};
+const m={viewport:{width:390,height:844},isMobile:true,hasTouch:true};
+let p=await go(m);await p.screenshot({path:'a1.png'});console.log('ancho',await p.evaluate(()=>[document.documentElement.scrollWidth,document.querySelectorAll('article').length]));
+await p.locator('#s1').scrollIntoViewIfNeeded();await p.evaluate(()=>document.getElementById('s1').scrollIntoView());await p.tap('#q-pezbota');await p.waitForTimeout(200);await p.screenshot({path:'a2.png'});
+await p.tap('[data-v=pezbota]');await p.waitForTimeout(1500);await p.screenshot({path:'a3.png'});
+for(let i=0;i<36;i++){await p.tap('#nx');await p.waitForTimeout(60)}console.log('vuelta',await p.textContent('#vn'));
+await p.mouse.move(200,300);await p.mouse.down();await p.mouse.move(320,280,{steps:4});await p.mouse.up();await p.tap('#mu');await p.waitForTimeout(400);await p.screenshot({path:'a4.png'});await p.tap('#fo');await p.waitForTimeout(200);await p.screenshot({path:'a5.png'});await p.tap('#cl');
+await p.evaluate(()=>scrollTo(0,0));await p.tap('#t-ermitanos');console.log(await p.textContent('#n'));await p.tap('#cp');console.log(await p.textContent('#cp'));
+await p.reload();await p.waitForTimeout(300);console.log(await p.textContent('#bn'));
+p=await go({viewport:{width:1100,height:800},colorScheme:'dark'});await p.screenshot({path:'d1.png'});await p.setViewportSize({width:360,height:700});console.log('360',await p.evaluate(()=>document.documentElement.scrollWidth));await b.close();
