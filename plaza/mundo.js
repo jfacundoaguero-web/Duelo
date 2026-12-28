@@ -22,7 +22,8 @@ window.Mundo = (() => {
     let q;
     if (m === 'pane') q = new T.MeshBasicMaterial({ color: 0xa9c4d6, transparent: true, opacity: .2, depthWrite: false });
     else if (m === 'glow' || dentro) q = new T.MeshBasicMaterial(o);
-    else if (m === 'signb') q = new T.MeshBasicMaterial(o); else q = new T.MeshLambertMaterial(o);
+    else if (m === 'signb') q = new T.MeshBasicMaterial(o); else q = Luz.mat(new T.MeshLambertMaterial(o), m === 'cobble' ? 'SUELO' : m === 'wtex' ? 'VENT' : '');
+    if (m === 'glow' && !dentro) Luz.brillo(q);
     if (dentro) q.fog = false;
     return mats[id] = q;
   }
@@ -92,7 +93,7 @@ window.Mundo = (() => {
   W.calle = (x, z) => { let b = '', m = 70; for (const c of W.calles) for (const l of c.l) for (let i = 1; i < l.length; i++) { const p = l[i - 1], q = l[i], a = q[0] - p[0], d = q[1] - p[1], k = Math.max(0, Math.min(1, ((x - p[0]) * a + (z - p[1]) * d) / (a * a + d * d || 1))), e = Math.hypot(x - p[0] - k * a, z - p[1] - k * d); if (e < m) { m = e; b = c.n; } } return b; };
   W.carga = async (S, prog) => {
     const [a, t] = await Promise.all([baja('plaza.bin.gz', prog), fetch('texturas.json').then(r => r.json())]); imgs = t;
-    E = lee(await abre(a)); const J = E.J, m = J.mapa; ({ x0, z0, cs, nx, nz } = m); M = new Uint8Array(E.buf, E.o + m.d[0], m.d[1]); distancias(); gruesa();
+    E = lee(await abre(a)); const J = E.J, m = J.mapa; Luz.mapa(imgs.luz, J.luz); ({ x0, z0, cs, nx, nz } = m); M = new Uint8Array(E.buf, E.o + m.d[0], m.d[1]); distancias(); gruesa();
     W.datos = J; W.sitios = J.sitios;
     for (const id in J.zonas) { const g = zonas[id] = new T.Group(); for (const q of J.zonas[id]) { const o = malla(E, q, id !== 'plaza'); o.matrixAutoUpdate = false; o.updateMatrix(); g.add(o); } S.add(g); }
     const PG = new T.Group(); S.add(PG);
@@ -104,7 +105,7 @@ window.Mundo = (() => {
     const pone = (x, z) => { const id = Math.floor((x - U.x0) / U.p / Tz) + ',' + Math.floor((z - U.z0) / U.p / Tz); return id; }, trozo = id => { let t = trozos.get(id); if (!t) trozos.set(id, t = { p: [], u: [], c: [], i: [], K: new Map() }); return t; }, ver = (t, x, z) => { const k = x + '|' + z; let i = t.K.get(k); if (i === undefined) { i = t.p.length / 3; t.K.set(k, i); t.p.push(x, -.035, z); t.u.push(x * .2083, -z * .2083); const q = .8 + .25 * vn(x, z, 46) + .3 * vn(x + 31, z - 17, 13); t.c.push(q * .95, q, q * 1.08); } return i; };
     for (let j = 0; j < U.nz; j++) for (let i = 0; i < U.nx; i++) if (!hu.has(j * U.nx + i)) { const x = U.x0 + i * U.p, z = U.z0 + j * U.p, t = trozo(pone(x + 1, z + 1)), a = ver(t, x, z), b = ver(t, x + U.p, z), c = ver(t, x + U.p, z + U.p), d = ver(t, x, z + U.p); t.i.push(a, d, c, a, c, b); }
     for (let i = 0; i < tr.length; i += 6) { const q = [0, 2, 4].map(k => [tr[i + k] / 100, -tr[i + k + 1] / 100]), t = trozo(pone((q[0][0] + q[1][0] + q[2][0]) / 3, (q[0][1] + q[1][1] + q[2][1]) / 3)); t.i.push(...q.map(p => ver(t, p[0], p[1]))); }
-    const sm = material('cobble'), llano = c => new T.MeshLambertMaterial({ color: new T.Color(c).convertSRGBToLinear() });
+    const sm = material('cobble'), llano = c => Luz.mat(new T.MeshLambertMaterial({ color: new T.Color(c).convertSRGBToLinear() }), 'AGUA');
     for (const t of trozos.values()) { const g = new T.BufferGeometry(), n = new Float32Array(t.p.length); for (let i = 1; i < n.length; i += 3) n[i] = 1; g.setAttribute('position', new T.Float32BufferAttribute(t.p, 3)); g.setAttribute('normal', new T.BufferAttribute(n, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(t.u, 2)); g.setAttribute('color', new T.Float32BufferAttribute(t.c, 3)); g.setIndex(t.i); zonas.plaza.add(new T.Mesh(g, sm)); }
     for (const [y, c] of [[-1.2, '#22384a'], [-2.5, '#4c5057']]) { const l = y < -2 ? 3000 : 1100, o = new T.Mesh(new T.PlaneGeometry(l, l), llano(c)); o.rotation.x = -Math.PI / 2; o.position.set(-40, y, 45); o.userData.fijo = 1; zonas.plaza.add(o); }
     for (const o of zonas.plaza.children) if (!o.userData.fijo) { const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); o.updateMatrixWorld(true); const e = g.boundingSphere.clone().applyMatrix4(o.matrixWorld); o.userData.e = [e.center.x, e.center.z, e.radius]; }
