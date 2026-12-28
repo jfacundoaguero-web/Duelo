@@ -1,34 +1,37 @@
-// Los personajes R15 aprobados, preparados para dibujar muchos a la vez: cada uno es una sola malla con 15 huesos.
+// Los 32 personajes del Bosco, preparados para dibujar muchos a la vez: cada uno es una sola malla con 15 huesos.
+// Las mallas (bosco.bin.gz) y los dibujos (bosco-*.webp) los hace fuentes/hornear.mjs: jardín = jugadores y gente, infierno = zombies.
 // Los zombies y la gente usan movimientos ya calculados (una textura con las posturas); los jugadores se calculan en vivo.
 window.Munecos = (() => {
-  const T = window.THREE, R = window.R15, PI = Math.PI, K = 1 / 3, { P, rig, gait, GAIT, REST, sample, mixP, sm, lerp } = R, HU = 15;
+  const T = window.THREE, R = window.R15, PI = Math.PI, K = 1 / 3, { rig, gait, GAIT, REST, sample, mixP, sm, lerp } = R, HU = 15;
   const joints = c => [c.hips, c.up, c.head, ...c.arms.flatMap(a => [a.sh, a.el, a.wr]), ...c.legs.flatMap(l => [l.hp, l.kn, l.an])];
-  const v = new T.Vector3(), M4 = new T.Matrix4(), N3 = new T.Matrix3();
-  // ---------- una persona, unida en una malla ----------
+  const M4 = new T.Matrix4(), P = Array.from({ length: 32 }, (_, i) => ({ i })), LADO = 384; let dat = null, cab = null, hojas = null, infierno = null;
+  const foto = u => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; });
+  async function carga() {
+    const [b, ...h] = await Promise.all([fetch('bosco.bin.gz').then(r => { if (!r.ok) throw Error('bosco ' + r.status); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }), foto('bosco-jardin.webp'), foto('bosco-infierno.webp')]);
+    const n = new DataView(b).getUint32(0, true); cab = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); dat = { b, o: 4 + n }; hojas = h;
+    infierno = new T.Texture(h[1]); infierno.encoding = T.sRGBEncoding; infierno.anisotropy = 2; infierno.needsUpdate = true;
+    for (const m of cab) if (!m.z) Object.assign(P[m.id], m.p);
+  }
+  // el esqueleto R15 de un personaje, en la postura en que se hizo su malla
+  function esqueleto(m) {
+    const g = (padre, p) => { const o = new T.Group(); if (p) o.position.fromArray(p); padre.add(o); return o; }, c = new T.Group(), e = m.esq; c.p = m.p; c.root = g(c); c.root.scale.setScalar(m.p.s); c.hips = g(c.root, e.hips); c.up = g(c.hips, e.up); c.head = g(c.up, e.head); c.head.scale.fromArray(e.hs);
+    c.arms = e.b.map(q => { const sh = g(c.up, q[0]), el = g(sh, q[1]), wr = g(el, q[2]); sh.userData.out = q[3]; return { sh, el, wr }; }); c.legs = e.l.map(q => { const hp = g(c.root, q[0]), kn = g(hp, q[1]), an = g(kn, q[2]); return { hp, kn, an }; }); c.skirt = null; c.ph = 0; c.updateMatrixWorld(true); return c;
+  }
+  // ---------- una persona: su malla, su dibujo y su esqueleto ----------
   function funde(p, z) {
-    const c = R.build(p, z); if (p.apron) { const a = R.mesh(R.rbox(p.tw * .98, 1.45, .1, .04), '#17171a', 0, -.7, p.td / 2 + .06); c.hips.add(a); }
-    if (z) for (const s of [-1, 1]) { const o = new T.Mesh(new T.CircleGeometry(.075, 8), new T.MeshBasicMaterial()); o.userData.ojo = 1; const a = s * .322; o.position.set(Math.sin(a) * .645, .03, Math.cos(a) * .645); o.rotation.y = a; c.head.add(o); }
-    c.updateMatrixWorld(true); const J = joints(c), inv = J.map(j => j.matrixWorld.clone().invert()), of = new Map(J.map((j, i) => [j, i]));
-    const cv = document.createElement('canvas'); cv.width = cv.height = 512; const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 512, 512); const zona = new Map(); let ny = 0;
-    const pon = m => { if (!m.map) return null; if (!zona.has(m)) { const i = m.map.image, w = i.width, h = i.height; if (m.transparent) { g.fillStyle = z ? R.dead(p.skin) : p.skin; g.fillRect(0, 0, w + 4, h + 4); g.drawImage(i, 0, 0); zona.set(m, [1, 1, w - 2, h - 2]); } else { g.drawImage(i, 0, 320, 180, 180); zona.set(m, [1, 321, 178, 178]); } } return zona.get(m); };
-    const a = { p: [], n: [], u: [], c: [], b: [], w: [], o: [] };
-    c.traverse(o => { if (!o.isMesh) return; let q = o; while (q && !of.has(q)) q = q.parent; const b = q ? of.get(q) : 0, ge = o.geometry, A = ge.attributes, ms = Array.isArray(o.material); N3.getNormalMatrix(o.matrixWorld);
-      for (const r of ms ? ge.groups : [{ start: 0, count: ge.index.count, materialIndex: 0 }]) { const m = ms ? o.material[r.materialIndex] : o.material, zn = pon(m), cara = m.transparent, col = m.map ? [1, 1, 1] : [m.color.r, m.color.g, m.color.b];
-        for (let i = r.start; i < r.start + r.count; i++) { const k = ge.index.getX(i); v.fromBufferAttribute(A.position, k); if (cara) { v.x *= 1.03; v.z *= 1.03; } v.applyMatrix4(o.matrixWorld); a.p.push(v.x, v.y, v.z);
-          if (o === c.skirt) { const u = Math.min(1, Math.max(0, 2 - v.y / (p.s || 1)) / .6), x = Math.max(0, Math.min(1, v.x / p.lw * 1.3 + .5)); a.b.push(0, 9, 12); a.w.push(1 - u, u * (1 - x), u * x); } else { a.b.push(b, b, b); a.w.push(1, 0, 0); }
-          v.fromBufferAttribute(A.normal, k).applyMatrix3(N3).normalize(); a.n.push(v.x, v.y, v.z); a.o.push(o.userData.ojo || 0);
-          if (zn) { a.u.push((zn[0] + A.uv.getX(k) * zn[2]) / 512, 1 - (zn[1] + (1 - A.uv.getY(k)) * zn[3]) / 512); a.c.push(1, 1, 1); } else { a.u.push(.98, .98); if (o.userData.ojo) a.c.push(6, .15, .1); else a.c.push(...col); } } } });
-    // une vértices iguales
-    const by = new Map(), ix = [], q = { p: [], n: [], u: [], c: [], b: [], w: [], o: [] }; for (let i = 0; i < a.o.length; i++) { const k = [a.p[3 * i], a.p[3 * i + 1], a.p[3 * i + 2], a.n[3 * i], a.n[3 * i + 1], a.n[3 * i + 2], a.u[2 * i], a.u[2 * i + 1], a.c[3 * i], a.c[3 * i + 1], a.b[3 * i]].map(x => x.toFixed(3)).join(); let j = by.get(k); if (j === undefined) { j = q.o.length; by.set(k, j); for (const t of 'pncbw') q[t].push(a[t][3 * i], a[t][3 * i + 1], a[t][3 * i + 2]); q.u.push(a.u[2 * i], a.u[2 * i + 1]); q.o.push(a.o[i]); } ix.push(j); }
-    const G = new T.BufferGeometry(); for (const [n, t, s] of [['position', 'p', 3], ['normal', 'n', 3], ['uv', 'u', 2], ['color', 'c', 3], ['aB', 'b', 3], ['aW', 'w', 3], ['aO', 'o', 1]]) G.setAttribute(n, new T.Float32BufferAttribute(q[t], s)); G.setIndex(ix);
-    const t = new T.CanvasTexture(cv); t.encoding = T.sRGBEncoding; t.anisotropy = 2; c.skirt = null; c.ph = 0;
-    return { p, z, c, J, inv, G, t, tri: ix.length / 3 };
+    const m = cab.find(m => m.id === p.i && !!m.z === z), n = m.nv, { b, o } = dat, c = esqueleto(m), J = joints(c), x = p.i % 8, y = p.i / 8 | 0, F = (k, l) => new Float32Array(n * l).map(k);
+    const po = new Int16Array(b, o + m.o[0], n * 3), no = new Int8Array(b, o + m.o[1], n * 3), uv = new Uint16Array(b, o + m.o[2], n * 2), co = new Uint8Array(b, o + m.o[3], n * 3), G = new T.BufferGeometry(), pon = (k, a, l) => G.setAttribute(k, new T.BufferAttribute(a, l));
+    pon('position', F((_, i) => po[i] / 32767 * m.E, 3), 3); pon('normal', F((_, i) => no[i] / 127, 3), 3); pon('color', F((_, i) => (co[i] / 255) ** 2 * 6, 3), 3); pon('aB', Float32Array.from(new Uint8Array(b, o + m.o[4], n * 3)), 3); pon('aW', F((q => (_, i) => q[i] / 255)(new Uint8Array(b, o + m.o[5], n * 3)), 3), 3); pon('aO', Float32Array.from(new Uint8Array(b, o + m.o[6], n)), 1);
+    pon('uv', F((_, i) => { const q = uv[i] / 65535; return z ? (i % 2 ? 1 - (y + q) / 4 : (x + q) / 8) : i % 2 ? 1 - q : q; }, 2), 2);
+    const ix = m.i.map(q => new T.BufferAttribute(new Uint16Array(b, o + q[0], q[1]), 1)); G.setIndex(ix[0]); let t = infierno;
+    if (!z) { const cv = document.createElement('canvas'); cv.width = cv.height = LADO; cv.getContext('2d').drawImage(hojas[0], x * LADO, y * LADO, LADO, LADO, 0, 0, LADO, LADO); t = new T.CanvasTexture(cv); t.encoding = T.sRGBEncoding; t.anisotropy = 2; }
+    return { p: m.p, z, c, J, inv: J.map(j => j.matrixWorld.clone().invert()), G, t, ix, alfa: m.alfa, tri: ix[0].count / 3 };
   }
   // las 15 matrices de una postura, en filas de 3 x 4
   function huesos(f, out, o) { f.c.updateMatrixWorld(true); f.J.forEach((j, i) => { M4.multiplyMatrices(j.matrixWorld, f.inv[i]); const e = M4.elements; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) out[o + i * 12 + r * 4 + c] = e[c * 4 + r]; }); }
   const texM = (d, h) => { const t = new T.DataTexture(d, HU * 3, h, T.RGBAFormat, T.FloatType); t.minFilter = t.magFilter = T.NearestFilter; t.needsUpdate = true; return t; };
   function material(f, tm) {
-    const m = new T.MeshLambertMaterial({ map: f.t, vertexColors: true, side: T.DoubleSide });
+    const m = new T.MeshLambertMaterial({ map: f.t, vertexColors: true, side: T.DoubleSide, alphaTest: f.alfa ? .5 : 0 });
     m.onBeforeCompile = s => { s.uniforms.tM = { value: tm };
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
 attribute vec3 aB, aW, aF; attribute float aO; attribute vec2 aE; uniform highp sampler2D tM; varying float vG;
@@ -58,15 +61,9 @@ mat4 po(float r){ mat4 m = hu(aB.x, r) * aW.x; if (aW.y > 0.) m += hu(aB.y, r) *
       huesos(f, d, (q.o + i) * HU * 12); }
     return { C, tm: texM(d, h) };
   }
-  // la misma malla con menos triángulos, para quien está lejos: junta los vértices que caen en la misma casilla
-  function basta(G, e) {
-    const p = G.attributes.position, b = G.attributes.aB, o = G.attributes.aO, c = G.attributes.color, ix = G.index, by = new Map(), rep = [], out = [];
-    for (let i = 0; i < p.count; i++) { const k = [Math.round(p.getX(i) / e), Math.round(p.getY(i) / e), Math.round(p.getZ(i) / e), b.getX(i), c.getX(i).toFixed(2), c.getY(i).toFixed(2)].join(); if (!by.has(k)) by.set(k, i); rep[i] = by.get(k); }
-    const ya = new Set(); for (let i = 0; i < ix.count; i += 3) { const t = [0, 1, 2].map(k => ix.getX(i + k)), [x, y, z] = t.map(k => rep[k]); if (x === y || y === z || x === z || o.getX(t[0])) continue; const k = [x, y, z].sort((a, b) => a - b).join(); if (!ya.has(k)) { ya.add(k); out.push(x, y, z); } } return out;
-  }
   // ---------- un tipo de persona, tantas copias como hagan falta ----------
   class Tropa {
-    constructor(p, z, clips, max, cerca, e = .3) { const f = this.f = cerca ? cerca.f : funde(p, z), t = this.t = cerca ? cerca.t : tabla(f, clips); this.C = t.C; this.max = max; const g = new T.InstancedBufferGeometry(); for (const k in f.G.attributes) g.setAttribute(k, f.G.attributes[k]); if (cerca) g.setIndex(basta(f.G, e)); else g.setIndex(f.G.index);
+    constructor(p, z, clips, max, cerca, nivel = 1) { const f = this.f = cerca ? cerca.f : funde(p, z), t = this.t = cerca ? cerca.t : tabla(f, clips); this.C = t.C; this.max = max; const g = new T.InstancedBufferGeometry(); for (const k in f.G.attributes) g.setAttribute(k, f.G.attributes[k]); g.setIndex(f.ix[cerca ? nivel : 0]); // 0 = cerca, 1 y 2 = mallas más sencillas para lejos
       this.aF = new T.InstancedBufferAttribute(new Float32Array(max * 3), 3); this.aE = new T.InstancedBufferAttribute(new Float32Array(max * 2), 2); this.aF.setUsage(T.DynamicDrawUsage); this.aE.setUsage(T.DynamicDrawUsage); g.setAttribute('aF', this.aF); g.setAttribute('aE', this.aE);
       this.m = new T.InstancedMesh(g, material(f, t.tm), max); this.m.instanceMatrix.setUsage(T.DynamicDrawUsage); this.m.frustumCulled = false; this.n = 0; }
     vacia() { this.n = 0; }
@@ -86,10 +83,11 @@ mat4 po(float r){ mat4 m = hu(aB.x, r) * aW.x; if (aW.y > 0.) m += hu(aB.y, r) *
   }
   const mezcla = (v) => { const L = [[2.2, GAIT.caminar], [4.17, GAIT.caminar], [8.33, GAIT.trotar], [16.7, GAIT.correr]]; if (v <= 4.17) return { ...GAIT.caminar, v: Math.max(1.5, v), w: Math.min(1, v / 1.5) }; for (let i = 1; i < 3; i++) if (v <= L[i + 1][0] || i === 2) { const k = Math.min(1, (v - L[i][0]) / (L[i + 1][0] - L[i][0])), o = {}; for (const q in L[i][1]) o[q] = lerp(L[i][1][q], L[i + 1][1][q], k); o.w = 1; return o; } };
   class Jugador {
-    constructor(p) { const f = this.f = funde(p, false); this.d = new Float32Array(HU * 12); this.tm = texM(this.d, 1); this.g = new T.Group(); const G = f.G; const n = G.attributes.position.count, z = (s) => new T.BufferAttribute(new Float32Array(n * s), s); G.setAttribute('aF', z(3)); G.setAttribute('aE', z(2)); this.m = new T.Mesh(G, material(f, this.tm)); this.m.frustumCulled = false; this.g.add(this.m); this.po = porra(); this.po.matrixAutoUpdate = false; this.g.add(this.po); this.cd = new Cadena(); this.g.add(this.cd.m, this.cd.ca); this.g.scale.setScalar(K); this.ph = 0; this.ag = 0; this.caida = 0; this.off = new T.Matrix4().makeTranslation(0, -.24, 0); }
+    constructor(p) { const f = this.f = funde(p, false); this.d = new Float32Array(HU * 12); this.tm = texM(this.d, 1); this.g = new T.Group(); const G = f.G; const n = G.attributes.position.count, z = (s) => new T.BufferAttribute(new Float32Array(n * s), s); G.setAttribute('aF', z(3)); G.setAttribute('aE', z(2)); this.m = new T.Mesh(G, material(f, this.tm)); this.m.frustumCulled = false; this.g.add(this.m); this.po = porra(); this.po.matrixAutoUpdate = false; this.g.add(this.po); this.cd = new Cadena(); this.g.add(this.cd.m, this.cd.ca); this.g.scale.setScalar(K); if (f.p.burbuja) { const b = this.bu = new T.Mesh(new T.SphereGeometry(1.14, 20, 14), new T.MeshBasicMaterial({ color: 0xbfe0ee, transparent: true, opacity: .2, depthWrite: false })); b.matrixAutoUpdate = false; this.g.add(b); } this.ph = 0; this.ag = 0; this.caida = 0; this.off = new T.Matrix4().makeTranslation(0, -.24, 0); this.ofB = new T.Matrix4().makeTranslation(0, .1, 0); }
+    cristal() { if (this.bu) { this.bu.matrix.multiplyMatrices(this.f.c.head.matrixWorld, this.ofB); this.bu.matrixWorldNeedsUpdate = true; } }
     // s: { v: metros por segundo, cr: agachado, ga y gk: segundos desde el golpe y la patada, down }
     pose(s, dt, t) {
-      if (s.bici && !s.down) { pedalea(this.f.c, s.bici.th); huesos(this.f, this.d, 0); this.tm.needsUpdate = true; this.caida = this.ag = 0; this.g.rotation.set(0, s.r, s.bici.incl, 'YXZ'); this.g.position.set(s.x, s.y, s.z); this.po.visible = this.cd.m.visible = this.cd.ca.visible = this.cd.on = false; return; }
+      if (s.bici && !s.down) { pedalea(this.f.c, s.bici.th); huesos(this.f, this.d, 0); this.cristal(); this.tm.needsUpdate = true; this.caida = this.ag = 0; this.g.rotation.set(0, s.r, s.bici.incl, 'YXZ'); this.g.position.set(s.x, s.y, s.z); this.po.visible = this.cd.m.visible = this.cd.ca.visible = this.cd.on = false; return; }
       const c = this.f.c, v = s.v * 3; this.ag += ((s.cr ? 1 : 0) - this.ag) * Math.min(1, dt * 9); const g = mezcla(v); this.ph += dt * Math.max(v, .01) / g.v / g.T * (v < .3 ? 0 : 1); let p = gait(c, g, this.ph * g.T, g.w);
       if (g.w < 1) { const r = REST(); r.up[0] += Math.sin(t * 1.8) * .012; r.aR = [-.25, 0, .06, -.55, .1]; r.fR[2] = -.12; r.fL[2] = .1; p = mixP(r, p, g.w); }
       if (this.ag > .02) { const a = { ...GAIT.agachado, v: Math.max(1.2, Math.min(v, 5)) }, w = Math.min(1, v / 1.2), q = gait(c, a, this.ph * a.T, w); q.fR[2] -= .3 * (1 - w); q.fL[2] += .3 * (1 - w); p = mixP(p, q, this.ag); }
@@ -97,7 +95,7 @@ mat4 po(float r){ mat4 m = hu(aB.x, r) * aW.x; if (aW.y > 0.) m += hu(aB.y, r) *
       if (ar === 0) { const k = sm(0, .06, s.ga) * (1 - sm(.36, .52, s.ga)); if (k > 0) { const dr = s.na % 2, q = sample(R.BOX, (dr ? .46 : .06) + s.ga * 2), leg = k * (1 - g.w), h = sm(.08, .18, s.ga) * (1 - sm(.24, .38, s.ga)), al = 4.25 * (c.p.s || 1); for (const n of ['up', 'hd', 'aR', 'aL']) p[n] = p[n].map((x, i) => lerp(x || 0, q[n][i] || 0, k)); for (const n of ['hip', 'hr', 'fR', 'fL']) p[n] = p[n].map((x, i) => lerp(x || 0, q[n][i] || 0, leg)); p.ik = dr ? [{ w: h, p: new T.Vector3(-.1, al, 2.25), off: .36, sw: .7 }, { w: 0, p: new T.Vector3(), off: .36 }] : [{ w: 0, p: new T.Vector3(), off: .36 }, { w: h, p: new T.Vector3(.15, al, 2.15), off: .36, sw: .7 }]; } }
       const len = ar === 2 ? 1.3 : 1, T0 = .16, V = 1.65 / len; if (ar && s.ga < .85 * len) { const u = T0 + s.ga * V, q = sample(R.SWEEP, u), k = sm(0, .09, s.ga) * (1 - sm(.62 * len, .85 * len, s.ga)), leg = k * (1 - g.w); for (const n of ['up', 'hd', 'aR', 'aL']) p[n] = p[n].map((x, i) => lerp(x || 0, q[n][i] || 0, k)); for (const n of ['hip', 'hr', 'fR', 'fL']) p[n] = p[n].map((x, i) => lerp(x || 0, q[n][i] || 0, leg)); }
       if (s.gk < 1) { const u = .45 + s.gk * 1.7, q = sample(R.KICK, u), k = sm(0, .1, s.gk) * (1 - sm(.8, 1, s.gk)); p = mixP(p, q, k); }
-      rig(c, p, t); this.caida += ((s.down ? 1 : 0) - this.caida) * Math.min(1, dt * 7); huesos(this.f, this.d, 0); this.tm.needsUpdate = true;
+      rig(c, p, t); this.caida += ((s.down ? 1 : 0) - this.caida) * Math.min(1, dt * 7); huesos(this.f, this.d, 0); this.cristal(); this.tm.needsUpdate = true;
       this.po.matrix.multiplyMatrices(c.arms[0].wr.matrixWorld, this.off); this.po.matrixWorldNeedsUpdate = true;
       this.g.rotation.set(-this.caida * PI / 2, s.r, 0, 'YXZ'); this.g.position.set(s.x, s.y + this.caida * .22, s.z);
       this.po.visible = ar === 1; this.cd.m.visible = this.cd.ca.visible = ar === 2; if (ar === 2) { this.g.updateMatrix(); this.cd.tick(dt, e2.set(0, -.36, .1).applyMatrix4(c.arms[0].wr.matrixWorld).applyMatrix4(this.g.matrix).clone(), s.y, this.g); } else this.cd.on = false;
@@ -111,7 +109,5 @@ mat4 po(float r){ mat4 m = hu(aB.x, r) * aW.x; if (aW.y > 0.) m += hu(aB.y, r) *
   function pedalea(c, th) { const k = c.p.s || 1, f = c.fit || (c.fit = ajusta(c)), sw = Math.sin(th); c.position.set(0, 0, 0); c.rotation.set(0, 0, 0); c.root.position.set(0, f.y - 2 * k, sillinZ(f.y)); c.hips.rotation.set(0, 0, sw * .018); c.up.rotation.set(f.lean, 0, -sw * .03); c.head.rotation.set(-f.lean * .75, 0, sw * .012);
     c.legs.forEach((l, i) => { tobillo(c, i, th, tg).sub(c.root.position).divideScalar(k); R.reachTo(l.hp, l.kn, .92, .74, tg, 1); Q1.copy(l.hp.quaternion).multiply(Q2.setFromEuler(l.kn.rotation)).invert(); l.an.quaternion.copy(Q1).multiply(Q2.setFromAxisAngle(eX, .1 + .1 * (i ? 1 : -1) * Math.sin(th))); }); c.updateMatrixWorld(true);
     c.arms.forEach((a, i) => { tg.set(...PUNO(i ? 1 : -1)); tg.y += .02; c.up.worldToLocal(tg); dr.copy(tg).sub(a.sh.position).normalize(); tg.addScaledVector(dr, -.2); R.reachTo(a.sh, a.el, .5, .8, tg, -1); a.wr.rotation.set(0, 0, 0); }); }
-  const camarero = id => ({ ...P.find(p => p.id === id), top: '#f4f4f0', draw: R.SHIRT('#1b1b1f'), apron: 1, legs: '#1b1b1f', shoe: '#161618', scarf: null, skirt: null, wrap: 0, bag: null });
-  const sentado = id => { const p = { ...P.find(p => p.id === id) }; delete p.skirt; delete p.bag; return p; };
-  return { P, K, Tropa, Jugador, Z, N, camarero, sentado, funde };
+  return { P, K, Tropa, Jugador, Z, N, funde, carga, listo: false };
 })();
