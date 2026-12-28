@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Elementos del Bosco para el juego</title>
+<meta name="claude:search" content="Catálogo ilustrado de 33 elementos del Jardín de las delicias del Bosco que se podrían añadir a un juego de zombies: monturas, criaturas, instrumentos, objetos y edificios. Cada modelo 3D lleva al lado el detalle del cuadro. Un tríptico en 3D sirve de filtro por tabla; cada elemento se abre en 3D para girarlo y se puede marcar para copiar una lista.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f0bfb2,#1d1213);--ink:light-dark(#2a1413,#f6e6d8);--card:light-dark(#fff6ec,#2e1d1c);--red:light-dark(#b01f27,#ff7b6b);--on:light-dark(#fff6ec,#1d1213);--blue:light-dark(#22507c,#9cc4e4);--gold:#c39a3f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:12px}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.42 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+body.pick{padding-bottom:84px}
+main,footer{max-width:1180px;margin:auto;padding:20px max(16px,3vw)}
+h1,h2,h3{font-family:"Grenze Gotisch","Alegreya Sans",serif;font-weight:600;line-height:1.02;margin:0;text-wrap:balance}
+h1{font-size:clamp(38px,8vw,62px)}h2{font-size:clamp(32px,6vw,44px)}h3{font-size:27px}
+p{margin:0;max-width:66ch}
+header p{margin:8px 0 14px}
+a{color:var(--blue);font-weight:700}
+button{font:700 16px/1.15 "Alegreya Sans",system-ui,sans-serif;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#trip{display:grid;grid-template-columns:765fr 1725fr 765fr;gap:4px;background:var(--gold);padding:5px;border-radius:3px}
+#trip button{position:relative;overflow:hidden;background:#231312;min-height:0}
+#trip img{display:block;width:100%;height:auto}
+#trip span{display:block;background:#231312;color:#fff6ec;padding:8px 2px;min-height:34px;font-size:clamp(14px,3.6vw,18px)}
+#trip.f button:not([aria-pressed=true]) img{opacity:.38}
+#trip [aria-pressed=true] span{background:#b01f27}
+#cnt{margin-top:10px;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;min-height:44px}
+#cnt button{color:var(--blue);text-decoration:underline;min-height:44px}
+section{margin-top:38px}section>p{margin:6px 0 16px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:16px}
+article{background:var(--card);border-radius:6px;overflow:hidden;display:flex;flex-direction:column}
+.v{position:relative;display:block;width:100%}.v img{display:block;width:100%;height:auto;aspect-ratio:6/5;object-fit:cover}
+.v span{position:absolute;right:10px;bottom:10px;background:#231312;color:#fff6ec;border-radius:4px;padding:8px 11px}
+figure{margin:0;background:#14100e;display:grid;place-items:center;height:230px;padding:8px}figure img{max-width:100%;max-height:214px;width:auto;height:214px;object-fit:contain}
+#ft{position:absolute;inset:0;background:#14100e;display:grid;place-items:center;padding:12px}#ft img{width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
+.x{padding:14px 16px 16px;display:flex;flex-direction:column;gap:9px;flex:1}
+.x small{font-size:15px;display:block;margin-top:3px;opacity:.85}
+.x b{font-weight:800;color:var(--red)}
+.q{margin-top:auto;min-height:46px;border-radius:4px;border:2px solid var(--red);color:var(--red);width:100%}
+.q[aria-pressed=true]{background:var(--red);color:var(--on)}
+footer{padding-block:34px 40px;font-size:16px}footer p+p{margin-top:8px}
+#bar{position:fixed;inset:auto 0 0;background:#231312;color:#fff6ec;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:12px;align-items:center;justify-content:center;z-index:2}
+#bar button{background:#fff6ec;color:#231312;border-radius:4px;min-height:46px;padding:0 16px}
+#bar #clr{background:none;color:#fff6ec;text-decoration:underline;padding:0 6px}
+dialog{border:0;padding:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;background:#231312;color:#fff6ec;overflow:hidden}
+dialog[open]{display:flex;flex-direction:column}
+#st{flex:1;position:relative;min-height:0}#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#ld{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;pointer-events:none}
+#vb{padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:56px minmax(0,1fr) 56px;gap:10px;align-items:center;text-align:center}
+#pv,#nx{font-size:26px}#vb button{min-height:48px;border-radius:4px;background:#4a2a27}
+#vb .w{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+[hidden]{display:none!important}
+textarea{width:100%;height:120px;font:16px/1.3 inherit}
+</style></head><body>
+<main>
+<header><h1>Elementos del Bosco para el juego</h1>
+<p>33 cosas del Jardín de las delicias, con el modelo 3D, el detalle del cuadro y para qué podrían servir en la plaza zombie. Toca una tabla para ver solo lo que sale en ella.</p></header>
+<div id="trip"></div>
+<div id="cnt" aria-live="polite"><span id="n"></span><button id="todo" hidden>Ver las tres tablas</button></div>
+<div id="cat"></div>
+</main>
+<footer>
+<p>Los modelos 3D están hechos para esta página mirando la foto del cuadro. Son versiones simplificadas, con las personas vestidas. Los tamaños y los usos en el juego son propuestas. El muñeco azul mide 1,70 m.</p>
+<p>El cuadro entero está en la <a href="https://www.museodelprado.es/en/the-collection/art-work/triptych-garden-earthly-delights/02388242-6d6a-4e9e-a992-e1311eab3609">página del Museo del Prado</a>. Mide 185,8 cm de alto; la tabla central, 172,5 cm de ancho, y cada lateral, 76,5 cm. Las fotos son de dominio público y vienen de <a href="https://commons.wikimedia.org/wiki/File:The_Garden_of_earthly_delights.jpg">Wikimedia Commons</a>, donde se pueden ampliar.</p>
+<p>Otras fuentes: <a href="https://en.wikipedia.org/wiki/The_Garden_of_Earthly_Delights">Wikipedia</a>, <a href="https://earlymusicmuse.com/bosch2/">Early Music Muse</a> (los instrumentos), <a href="https://eclecticlight.co/2025/11/30/the-earthly-delights-of-hieronymus-bosch-2/">Eclectic Light</a> y <a href="https://smarthistory.org/bosch-the-garden-of-earthly-delights">Smarthistory</a>.</p>
+</footer>
+<div id="bar" hidden><strong id="bn"></strong><button id="cp">Copiar la lista</button><button id="clr">Quitar</button></div>
+<dialog id="dlg" aria-labelledby="vn"><div id="st"><canvas id="cv" aria-label="Modelo en 3D. Arrastra para girarlo."></canvas><div id="ld">Cargando el 3D…</div><div id="ft" hidden><img id="fi" alt=""></div></div>
+<div id="vb"><button id="pv" aria-label="Anterior">‹</button><h3 id="vn"></h3><button id="nx" aria-label="Siguiente">›</button><div class="w"><button id="fo" aria-pressed="false">Ver el cuadro</button><button id="mu">Quitar muñeco</button><button id="cl">Cerrar</button></div></div></dialog>
+<script>
+/*MODELOS*/
+/*ESCENA*/
+</script>
+<script>
+{
+/*DATOS*/
+const IMG=/*IMG*/, FOTO=/*FOTO*/, ALTO=/*ALTO*/;
+const $=i=>document.getElementById(i), TAB={paraiso:'Paraíso',jardin:'Jardín',infierno:'Infierno'}, todos=DATOS.flatMap(g=>g[2]);
+const metros=x=>x.toFixed(1).replace('.',',');
+$('trip').innerHTML=Object.entries(TAB).map(([k,n])=>`<button id="t-${k}" data-t="${k}" aria-pressed="false"><img src="${IMG['_'+k[0]]}" alt="Tabla del ${n} con sus elementos en 3D" ${k==='jardin'?'width="1173" height="1263"':'width="520" height="1263"'}><span>${n}</span></button>`).join('');
+$('cat').innerHTML=DATOS.map(([t,s,l],i)=>`<section id="s${i}"><h2>${t}</h2><p>${s}</p><div class="g">${l.map(e=>`<article data-t="${e.t}"><button class="v" data-v="${e.id}" aria-label="Ver ${e.n} en 3D"><img src="${IMG[e.id]}" alt="" width="720" height="600"><span>Girar en 3D</span></button><figure><img src="${FOTO[e.id]}" alt="Detalle del cuadro: ${e.n}"></figure><div class="x"><h3>${e.n}<small style="font-family:'Alegreya Sans',sans-serif;font-weight:500;line-height:1.3">${TAB[e.t]}. Modelo de ${metros(ALTO[e.id])} m de alto</small></h3><p><b>En el cuadro.</b> ${e.c}</p><p><b>En el juego.</b> ${e.j}</p>${e.y?`<p><b>Ya está.</b> ${e.y}</p>`:''}<button class="q" id="q-${e.id}" data-q="${e.id}" aria-pressed="false">Lo quiero</button></div></article>`).join('')}</div></section>`).join('');
+let filtro='';
+const filtra=t=>{filtro=t;$('trip').classList.toggle('f',!!t);document.querySelectorAll('#trip button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));let n=0;
+  document.querySelectorAll('#cat section').forEach(s=>{let k=0;s.querySelectorAll('article').forEach(a=>{a.hidden=!!t&&a.dataset.t!==t;a.hidden||k++});s.hidden=!k;n+=k});$('n').textContent=t?`${n} elementos del ${TAB[t]}`:`${n} elementos de las tres tablas`;$('todo').hidden=!t};
+$('trip').onclick=e=>{const b=e.target.closest('button');b&&filtra(b.dataset.t===filtro?'':b.dataset.t)};$('todo').onclick=()=>filtra('');filtra('');
+// Lista de elegidos
+let sel=new Set();try{sel=new Set(JSON.parse(localStorage.getItem('bosco-elegidos')||'[]').filter(i=>todos.some(e=>e.id===i)))}catch(e){}
+const pinta=()=>{document.querySelectorAll('.q').forEach(b=>{const s=sel.has(b.dataset.q);b.setAttribute('aria-pressed',s);b.textContent=s?'Elegido':'Lo quiero'});$('bar').hidden=!sel.size;document.body.classList.toggle('pick',!!sel.size);$('bn').textContent=sel.size+(sel.size===1?' elegido':' elegidos');$('cp').textContent='Copiar la lista';try{localStorage.setItem('bosco-elegidos',JSON.stringify([...sel]))}catch(e){}};
+$('clr').onclick=()=>{sel.clear();pinta()};
+$('cp').onclick=async()=>{const t='Elementos del Bosco elegidos: '+todos.filter(e=>sel.has(e.id)).map(e=>e.n).join(', ')+'.';try{await navigator.clipboard.writeText(t);$('cp').textContent='Copiada'}catch(e){let a=$('txt');if(!a){a=document.createElement('textarea');a.id='txt';a.readOnly=true;a.setAttribute('aria-label','Lista de elegidos');document.querySelector('footer').append(a)}a.value=t;a.scrollIntoView({block:'center'});a.select()}};
+// Visor 3D: la biblioteca se carga al abrirlo por primera vez
+let esc,pos=0,mun=true,sucio=false,lib;
+const three=()=>lib||(lib=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';s.onload=ok;s.onerror=()=>{lib=null;no()};document.head.append(s)}));
+const visibles=()=>todos.filter(e=>!filtro||e.t===filtro);
+const mide=()=>{const r=$('st').getBoundingClientRect();if(esc&&r.width&&r.height){esc.size(r.width,r.height);sucio=true}};
+const foto=v=>{$('ft').hidden=!v;$('fo').setAttribute('aria-pressed',v);$('fo').textContent=v?'Ver el modelo':'Ver el cuadro'};$('fo').onclick=()=>foto($('ft').hidden);
+const vis=()=>{const e=visibles()[pos];$('vn').textContent=e.n;$('fi').src=FOTO[e.id];$('fi').alt='Detalle del cuadro: '+e.n;if(esc){esc.pon(e.id,e.t,1,mun);mide()}};
+const cuadro=()=>{if(!$('dlg').open)return;if(sucio){sucio=false;esc.pinta()}requestAnimationFrame(cuadro)};
+const abre=async id=>{pos=visibles().findIndex(e=>e.id===id);$('vn').textContent=visibles()[pos].n;$('fi').src=FOTO[id];foto(false);$('dlg').showModal();
+  try{if(!esc){$('ld').hidden=false;$('ld').textContent='Cargando el 3D…';await three();window.Bosco=window.Bosco||crearBosco();esc=Escena($('cv'),300,300,Math.min(devicePixelRatio||1,2))}$('ld').hidden=true;vis();requestAnimationFrame(cuadro)}catch(e){$('ld').hidden=false;$('ld').textContent='No se ha podido cargar el 3D. Comprueba la conexión, cierra y vuelve a abrirlo.'}};
+document.addEventListener('click',e=>{const v=e.target.closest('[data-v]'),q=e.target.closest('[data-q]');if(v)abre(v.dataset.v);if(q){const i=q.dataset.q;sel.has(i)?sel.delete(i):sel.add(i);pinta()}});
+const mueve=d=>{const n=visibles().length;pos=(pos+d+n)%n;vis()};
+$('pv').onclick=()=>mueve(-1);$('nx').onclick=()=>mueve(1);$('cl').onclick=()=>$('dlg').close();$('mu').onclick=()=>{mun=!mun;$('mu').textContent=mun?'Quitar muñeco':'Poner muñeco';vis()};
+$('dlg').addEventListener('keydown',e=>{if(e.key==='ArrowLeft')mueve(-1);if(e.key==='ArrowRight')mueve(1)});
+const ro=new ResizeObserver(mide);ro.observe($('st'));
+const P=new Map();$('cv').onpointerdown=e=>{$('cv').setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY])};
+$('cv').onpointermove=e=>{const a=P.get(e.pointerId);if(!a||!esc)return;if(P.size===2){const o=[...P].find(([k])=>k!==e.pointerId)[1],d0=Math.hypot(a[0]-o[0],a[1]-o[1]),d1=Math.hypot(e.clientX-o[0],e.clientY-o[1]);esc.acerca(d0/Math.max(d1,1))}else esc.gira(-(e.clientX-a[0])*.009,(e.clientY-a[1])*.006);P.set(e.pointerId,[e.clientX,e.clientY]);sucio=true};
+$('cv').onpointerup=$('cv').onpointercancel=e=>P.delete(e.pointerId);
+$('cv').addEventListener('wheel',e=>{e.preventDefault();if(esc){esc.acerca(e.deltaY>0?1.08:.93);sucio=true}},{passive:false});
+pinta();
+}
+</script></body></html>

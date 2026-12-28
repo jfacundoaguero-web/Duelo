@@ -1,0 +1,11 @@
+import {createRequire} from 'module';import fs from 'fs';const {chromium}=createRequire('/')('playwright');
+const D=new Function(fs.readFileSync('datos.js','utf8')+';return DATOS')();const L=D.flatMap(g=>g[2]);
+const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage();p.on('pageerror',e=>console.log('ERR',e.message));await p.goto(new URL('../hoja.html?juicio-final',import.meta.url).href);
+fs.mkdirSync('img',{recursive:true});
+const r=await p.evaluate(L=>{const s=Escena(document.getElementById('c'),720,600),o={};for(const e of L){s.pon(e.id,e.t,1);s.pinta();o[e.id]=[s.ren.domElement.toDataURL('image/webp',.82),s.info.alto]}
+ const G=(t,w,h,cfg,cam)=>{s.size(w,h);s.pon('huevo',t,1,false);const g=new THREE.Group();s.vacia();for(const [id,x,z,sc=1,ry=0,y=0] of cfg){const m=Bosco.E[id]();const q=new THREE.Group();q.add(m);q.position.set(x,y,z);q.rotation.y=ry;q.scale.setScalar(sc);g.add(q)}s.sc.add(g);s.libre(cam);const u=s.ren.domElement.toDataURL('image/webp',.86);s.sc.remove(g);return u};
+ o._p=G('paraiso',465,1263,[['serpiente',-.2,-3,1.0],['espada',-.2,4.4,.75],['insecto',-2,-14,.95,.4,6.6],['insecto',1.9,-15,.8,-.4,7.6],['insecto',-.2,-16,.7,.5,9]],{p:[0,12,27],t:[0,3.2,-3],f:31,R:15});
+ o._j=G('juicio',984,1263,[['trompeta',-6.5,-22,1.0,1.4,4.6],['trompeta',4.6,-22,1.0,1.7,5.0],['yunque',3.4,-13,1.0],['rueda',7.4,-11,1.0,-.1],['mono',-6.8,-7.6,1.05,.2],['cama',-7.0,-11.2,1.0],['nariz',-3.9,-11.0,1.0,.8],['jarras',-1.4,-8.4,1.0],['carro',4.4,-6.0,1.0],['barril',-6.6,-2.2,.9],['dragon',-2.8,-1.8,.8,.9],['fresa',.6,-1.4,.9],['molinillo',4.2,-1.0,.9],['sarten',-3.2,2.4,.85],['gaita',.6,3.4,.85],['cuchillo',5.3,3.4,.9],['pezraton',-5.3,5.0,.75],['cabeza',-3.4,7.4,.7,.5],['huevo',.2,7.6,.75],['pato',2.8,7.2,.62,.9],['espatula',4.9,8.0,.68,.8]],{p:[0,18,31],t:[0,1.4,-4.2],f:33,R:20});
+ o._i=G('infierno',465,1263,[['barco',.2,-19,.9,1.2],['estatua',2.6,-6.6,.68,-.3],['carpa',-1.0,-6.5,.8],['puerta',0,3.4,.85],['lucifer',0,6.2,.85]],{p:[0,14,29],t:[0,2.2,-3.4],f:31,R:16});
+ return o},L);
+const alt={};for(const k in r){const v=Array.isArray(r[k])?r[k][0]:r[k];fs.writeFileSync('img/'+k+'.webp',Buffer.from(v.split(',')[1],'base64'));if(k[0]!='_')alt[k]=+r[k][1].toFixed(1)}fs.writeFileSync('img/alt.json',JSON.stringify(alt));console.log(alt);await b.close();
