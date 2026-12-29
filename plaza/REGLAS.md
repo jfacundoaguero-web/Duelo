@@ -117,6 +117,14 @@ Porra, raqueta, palo, bate y arco básico pesan 1 kg; la cadena, 2; el arco de c
 - El primer nivel cuesta 100, y cada uno de los siguientes 50 más: 100, 150, 200, 250…
 - Cada nivel da 10 puntos: 1 a cada habilidad y 5 libres, que se reparten en el panel del personaje (se abre tocando el nivel).
 
+## La ciudad y la muralla
+
+- Se anda por toda la ciudad hasta la muralla, y por fuera hasta 34 m más allá, donde hay una valla de madera (P).
+- La muralla solo se cruza por sus 12 puertas, que están siempre abiertas (P). Los zombies también pasan por ellas. Por los arcos del río no se pasa.
+- Hay 63 bicis, una de ellas cerca de cada puerta por dentro (P).
+- Al lado de una puerta, la pantalla dice su nombre, y en el mapa entero salen las 12.
+- El número de zombies no cambia con el tamaño de la ciudad: salen siempre alrededor de los jugadores.
+
 ## Cómo viaja por la red
 
 El móvil anfitrión lleva la ficha de cada jugador (`f`: tirada, habilidades, puntos libres, experiencia, nivel, objetos y lo que lleva puesto, `pue`) y se la manda a su dueño cada vez que cambia. El dueño la guarda en su móvil y la manda al entrar o cuando cambia el anfitrión. El que dispara calcula el vuelo y avisa de a quién da; los demás solo lo dibujan.
@@ -124,3 +132,7 @@ El móvil anfitrión lleva la ficha de cada jugador (`f`: tirada, habilidades, p
 ## Las plantas de arriba
 
 El mapa por el que se anda tiene un solo nivel. Las dos plantas de arriba de la tienda están guardadas en unas filas de más al final de ese mapa, a una distancia fija de su sitio de verdad (`J.niveles`). Un jugador o un zombie que está arriba tiene ahí su `x` y su `z`. `W.rx` y `W.rz` dicen dónde se dibuja, y `W.suelo`, a qué altura. Las escaleras están en las dos plantas que unen, y `W.sube` cambia de una a otra a mitad de camino. Para medir entre dos personas que pueden estar en plantas distintas se usan `W.par`, `W.dist` y `W.vista2`.
+
+## Cómo se carga la ciudad
+
+`plaza.bin.gz` trae el centro, los interiores y el mapa de por dónde se anda en toda la ciudad. Lo demás va en los `barrio_*.bin.gz`, que se bajan solos al acercarse a unos 500 m (`barrios` en `mundo.js`). Los números que se mandan por la red admiten hasta 1.023 m a cada lado de la plaza.
