@@ -17,4 +17,4 @@ Juego para 1 a 4 móviles en una reconstrucción de la Grote Markt de Malinas: h
 
 ## Elementos del Bosco (`bosco/`)
 
-93 elementos de tres trípticos del Bosco modelados en 3D, con sus páginas. Todavía no están en el juego. Ver [`bosco/README.md`](bosco/README.md).
+129 elementos de cuadros y dibujos del Bosco y de su taller, modelados en 3D, con sus páginas. Todavía no están en el juego. Ver [`bosco/README.md`](bosco/README.md).
