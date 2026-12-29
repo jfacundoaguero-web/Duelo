@@ -115,7 +115,7 @@ Porra, raqueta, palo, bate y arco básico pesan 1 kg; la cadena, 2; el arco de c
 
 Los valores están en `deporte.js` (`TOTAL` y `zombie`). El estudio del que salen está en <https://claude.ai/artifact/AXy9auWXVP3gFxxyU6tUBk>.
 
-El nivel de los zombies es el número de la ronda:
+El nivel de los zombies es el número de la ronda, y 5 más en las mazmorras (véase «Las mazmorras»):
 
 | Ronda | Experiencia por zombie | Vida | Daño |
 |---|---|---|---|
@@ -146,14 +146,26 @@ El nivel de los zombies es el número de la ronda:
 - Al lado de una puerta, la pantalla dice su nombre, y en el mapa entero salen las 12.
 - El número de zombies no cambia con el tamaño de la ciudad: salen siempre alrededor de los jugadores.
 
+## Las mazmorras
+
+Debajo de la plaza hay una plaza más pequeña con columnas, túneles bajo los edificios de alrededor, seis calabozos, una iglesia románica bajo la catedral y, debajo de ella, una cripta. Los sótanos están a 3,5 m de hondo, los túneles a 6, la plaza a 7, la iglesia románica a 9 y la cripta a 12,4 (P).
+
+- Hay 12 bajadas: una trampilla en cada una de las 10 tiendas y locales (en Den Beer, la puerta del sótano), una reja en la calle, al lado del Schepenhuis (P), y una escalera en una capilla del norte de la catedral (P). Se baja y se sube con un botón. En bici no se puede.
+- A la cripta se baja andando por dos escaleras desde la iglesia románica.
+- Los zombies de abajo tienen 5 niveles más que los de la ronda, con la vida, el daño y la experiencia de ese nivel. En la ronda 1 son de nivel 6: 150 de vida, 20 de daño y 1100 de experiencia. Está en `REG.hondo`.
+- Hay 70, y 15 más por cada jugador que esté abajo cuando se llenan, además del primero (P). Se llenan una vez por ronda, cuando baja el primero (P).
+- No salen a la calle, y los de la calle no bajan. No hace falta matarlos para acabar la ronda (P).
+- Quien cae abajo vuelve a Den Beer, como en la calle.
+- Abajo, el mapa pequeño y el entero son los de las mazmorras. La pantalla dice el sitio, el nivel de los zombies y cuántos quedan.
+
 ## Cómo viaja por la red
 
 El móvil anfitrión lleva la ficha de cada jugador (`f`: tirada, habilidades, puntos libres, experiencia, nivel, objetos y lo que lleva puesto, `pue`) y se la manda a su dueño cada vez que cambia. El dueño la guarda en su móvil y la manda al entrar o cuando cambia el anfitrión. El que dispara calcula el vuelo y avisa de a quién da; los demás solo lo dibujan.
 
 ## Las plantas de arriba
 
-El mapa por el que se anda tiene un solo nivel. Las dos plantas de arriba de la tienda están guardadas en unas filas de más al final de ese mapa, a una distancia fija de su sitio de verdad (`J.niveles`). Un jugador o un zombie que está arriba tiene ahí su `x` y su `z`. `W.rx` y `W.rz` dicen dónde se dibuja, y `W.suelo`, a qué altura. Las escaleras están en las dos plantas que unen, y `W.sube` cambia de una a otra a mitad de camino. Para medir entre dos personas que pueden estar en plantas distintas se usan `W.par`, `W.dist` y `W.vista2`.
+El mapa por el que se anda tiene un solo nivel. Las dos plantas de arriba de la tienda están guardadas en unas filas de más al final de ese mapa, a una distancia fija de su sitio de verdad (`J.niveles`). Un jugador o un zombie que está arriba tiene ahí su `x` y su `z`. `W.rx` y `W.rz` dicen dónde se dibuja, y `W.suelo`, a qué altura. Las escaleras están en las dos plantas que unen, y `W.sube` cambia de una a otra a mitad de camino. Las mazmorras funcionan igual: la cripta es la planta 4 y el resto, la 5, en otras filas de más (`J.maz`), y `W.techoM` dice la altura del techo. Lo que se ve va aparte, en `maz.bin.gz`. Para medir entre dos personas que pueden estar en plantas distintas se usan `W.par`, `W.dist` y `W.vista2`.
 
 ## Cómo se carga la ciudad
 
-`plaza.bin.gz` trae el centro, los interiores y el mapa de por dónde se anda en toda la ciudad. Lo demás va en los `barrio_*.bin.gz`, que se bajan solos al acercarse a unos 500 m (`barrios` en `mundo.js`). Los números que se mandan por la red admiten hasta 1.023 m a cada lado de la plaza.
+`plaza.bin.gz` trae el centro, los interiores y el mapa de por dónde se anda en toda la ciudad. Lo demás va en los `barrio_*.bin.gz`, que se bajan solos al acercarse a unos 500 m (`barrios` en `mundo.js`). Los números que se mandan por la red admiten hasta 1.023 m a cada lado de la plaza. De norte a sur van corridos 65 m, para que quepan las filas de las mazmorras.
