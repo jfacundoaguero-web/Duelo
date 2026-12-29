@@ -114,7 +114,7 @@ window.Mundo = (() => {
   // ---------- barrios: lo que queda lejos de la plaza se baja al acercarse ----------
   let BA = [], bajando = 0; const esfera = o => { if (o.userData.fijo) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); o.updateMatrixWorld(true); const e = g.boundingSphere.clone().applyMatrix4(o.matrixWorld); o.userData.e = [e.center.x, e.center.z, e.radius]; };
   function barrios(x, z) { if (bajando > 1) return; const t = performance.now(); let b = null, m = W.vista + 170; for (const q of BA) { if (q.e || q.t > t) continue; const d = Math.hypot(Math.max(q.a - x, 0, x - q.c), Math.max(q.b - z, 0, z - q.d)); if (d < m) { m = d; b = q; } } if (!b) return; b.e = 1; bajando++;
-    baja(`barrio_${b.id}.bin.gz?v=10`).then(abre).then(u => { const s = lee(u); for (const q of s.J.mallas) { const o = malla(s, q, false); o.matrixAutoUpdate = false; o.updateMatrix(); esfera(o); o.visible = false; zonas.plaza.add(o); } b.e = 2; }).catch(e => { console.warn(e); b.e = 0; b.t = performance.now() + 4000; }).finally(() => { bajando--; }); }
+    baja(`barrio_${b.id}.bin.gz?v=11`).then(abre).then(u => { const s = lee(u); for (const q of s.J.mallas) { const o = malla(s, q, false); o.matrixAutoUpdate = false; o.updateMatrix(); esfera(o); o.visible = false; zonas.plaza.add(o); } b.e = 2; }).catch(e => { console.warn(e); b.e = 0; b.t = performance.now() + 4000; }).finally(() => { bajando--; }); }
   W.barrios = () => BA;
   // la muralla: qué puerta se tiene al lado, si se está fuera, y hasta qué altura puede subir la cámara debajo del arco
   W.porton = (x, z, r = 16) => W.datos.muralla.puertas.find(p => Math.hypot(p.p[0] - x, p.p[1] - z) < r);
@@ -126,7 +126,7 @@ window.Mundo = (() => {
   W.zona = id => zonas[id];
   W.calle = (x, z) => { let b = '', m = 70; for (const c of W.calles) for (const l of c.l) for (let i = 1; i < l.length; i++) { const p = l[i - 1], q = l[i], a = q[0] - p[0], d = q[1] - p[1], k = Math.max(0, Math.min(1, ((x - p[0]) * a + (z - p[1]) * d) / (a * a + d * d || 1))), e = Math.hypot(x - p[0] - k * a, z - p[1] - k * d); if (e < m) { m = e; b = c.n; } } return b; };
   W.carga = async (S, prog) => {
-    const [a, t] = await Promise.all([baja('plaza.bin.gz?v=10', prog), fetch('texturas.json?v=10').then(r => r.json())]); imgs = t;
+    const [a, t] = await Promise.all([baja('plaza.bin.gz?v=11', prog), fetch('texturas.json?v=11').then(r => r.json())]); imgs = t;
     E = lee(await abre(a)); const J = E.J, m = J.mapa; Luz.mapa(imgs.luz, J.luz); ({ x0, z0, cs, nx, nz, nz0 } = m); { const n = J.niveles; zl = z0 + nz0 * cs; NI = { ...n, xm: (n.d[1][0] + n.d[0][0]) / 2 + J.sitios[0].caja[0], c: J.sitios[0].caja, s: J.sitios[0] }; ES = n.esc.map(e => { const a = e.b[0] - e.a[0], b = e.b[1] - e.a[1], l = Math.hypot(a, b); return { ...e, l, ux: a / l, uz: b / l }; }); } M = new Uint8Array(E.buf, E.o + m.d[0], m.d[1]); D = new Uint8Array(nx * nz); ndx = Math.ceil(nx / LD); hecho = new Uint8Array(ndx * Math.ceil(nz / LD)); cx = Math.floor(nx / Q); cz = Math.floor(nz / Q); gru = new Uint8Array(E.buf, E.o + m.g[0], m.g[1]); gemelas();
     BA = J.barrios.map(([id, a, b, c, d]) => ({ id, a, b, c, d, e: 0, t: 0 }));
     W.datos = J; W.sitios = J.sitios;
