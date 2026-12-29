@@ -23,13 +23,13 @@ Con 12 puntos todo queda como antes de que hubiera habilidades.
 |---|---|---|
 | Fuerza | Daño cuerpo a cuerpo y peso que se carga | 2 % de daño; 0,5 kg, desde 15 kg |
 | Destreza | Daño a distancia, velocidad y que te oigan de menos lejos | 2 % de daño; 0,8 % de velocidad, entre −10 % y +30 % (P); 1,2 % menos de distancia, como mucho un 60 % menos (P) |
-| Constitución | Toques que se aguantan y rapidez de curación | 4 % (P). Con 12 puntos, 10 toques |
+| Constitución | Toques que se aguantan y rapidez de curación | 4 % (P). Con 12 puntos, 10 toques de un zombie de la ronda 1 |
 | Inteligencia | Vida que da cada venda | 3 % (P). Con 12 puntos, 40 de vida |
 | Suerte | Probabilidad de encontrar algo en un zombie | 4 % (P). Con 12 puntos, 50 de cada 100; como mucho, 95 |
 
 ## Daño
 
-Un zombie tiene 60 de vida. Cada punto por encima del mínimo del arma suma un 2 % de daño. Las armas sin mínimo cuentan desde 12 puntos, y por debajo de 12 cada punto resta un 2 %.
+Un zombie de la ronda 1 tiene 60 de vida, y en cada ronda tiene 18 más (véase «Experiencia y niveles»). Los golpes para matar de la tabla son los de la ronda 1; los carteles del juego los dicen para la ronda en la que se está. Cada punto por encima del mínimo del arma suma un 2 % de daño. Las armas sin mínimo cuentan desde 12 puntos, y por debajo de 12 cada punto resta un 2 %.
 
 | Arma | Habilidad | Mínimo | Daño | Golpes para matar | Segundos entre golpes (P) |
 |---|---|---|---|---|---|
@@ -73,13 +73,13 @@ Lo que no se puede usar por falta de habilidad no se puede coger, y el cartel di
 
 ### Los jefes
 
-«Más fuerte» se aplica a la vida y al daño (P):
+«Más fuerte» se aplica a la vida y al daño (P). La tabla es la de la ronda 1; los jefes también suben de nivel con cada ronda, y dan 3 y 5 veces la experiencia de un zombie de esa ronda:
 
 | | Vida | Daño de cada toque | Porrazos con 12 de Fuerza | Experiencia (P) |
 |---|---|---|---|---|
-| Zombie normal | 60 | 10 | 3 | 1 |
-| Jefe de la primera | 180 | 30 | 9 | 3 |
-| Jefe de la segunda | 300 | 50 | 15 | 5 |
+| Zombie normal | 60 | 10 | 3 | 50 |
+| Jefe de la primera | 180 | 30 | 9 | 150 |
+| Jefe de la segunda | 300 | 50 | 15 | 250 |
 
 - Son más grandes (1,3 y 1,5 veces) y un golpe los para 3 y 5 veces menos tiempo. Si ya están atacando, el golpe no los para (P).
 - No salen de su planta. Si se les mata, vuelven en la ronda siguiente. No hace falta matarlos para acabar la ronda (P).
@@ -113,8 +113,29 @@ Porra, raqueta, palo, bate y arco básico pesan 1 kg; la cadena, 2; el arco de c
 
 ## Experiencia y niveles
 
-- 1 punto de experiencia por zombie (3 y 5 por los jefes de la tienda, P), igual para todo el equipo.
-- El primer nivel cuesta 100, y cada uno de los siguientes 50 más: 100, 150, 200, 250…
+Los valores están en `deporte.js` (`TOTAL` y `zombie`). El estudio del que salen está en <https://claude.ai/artifact/AXy9auWXVP3gFxxyU6tUBk>.
+
+El nivel de los zombies es el número de la ronda:
+
+| Ronda | Experiencia por zombie | Vida | Daño |
+|---|---|---|---|
+| 1 | 50 | 60 | 10 |
+| 2 | 100 | 78 | 12 |
+| 3 | 200 | 96 | 14 |
+| 4 | 450 | 114 | 16 |
+| 5 | 700 | 132 | 18 |
+| 6 | 1100 | 150 | 20 |
+| 7 | 1800 | 168 | 22 |
+| 8 | 2300 | 186 | 24 |
+| 9 | 2900 | 204 | 26 |
+| 10 | 3900 | 222 | 28 |
+
+- La experiencia por zombie es la de los monstruos de Dragones y Mazmorras. De la ronda 11 a la 22 sigue su tabla: 5000, 5900, 7200, 8400, 10.000, 11.500, 13.000, 15.000, 18.000, 20.000, 22.000 y 25.000. Después, 3000 más por ronda (P).
+- La vida sube 18 y el daño 2 en cada ronda, como el 30 % y el 20 % de Risk of Rain 2.
+- La experiencia es igual para todo el equipo.
+- Para pasar del nivel 1 al 2 hacen falta 300, y después 600, 1800, 3800, 7500, 9000, 11.000, 14.000, 16.000 (nivel 10), 21.000, 15.000, 20.000, 20.000, 25.000, 30.000, 30.000, 40.000, 40.000 y 50.000 (nivel 20), como en Dragones y Mazmorras.
+- Desde el nivel 21, la experiencia total sube un 25 % por nivel, redondeada a miles, como en Diablo 2. El tope es el nivel 99 (P).
+- Una ficha guardada antes de este cambio conserva el nivel, los puntos y la parte que llevaba del nivel siguiente (P).
 - Cada nivel da 10 puntos: 1 a cada habilidad y 5 libres, que se reparten en el panel del personaje (se abre tocando el nivel).
 
 ## La ciudad y la muralla
