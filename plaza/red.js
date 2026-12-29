@@ -3,7 +3,7 @@
 window.Red = (() => {
   const MAX = 4, N = { host: false, on: false, lleno: false, ping: 0, sala: '', ev: {} }; let peer = null, con = null, gen = 0, tim = 0, visto = 0, intento = 0, paro = false; const inv = new Map();
   // el nombre cambia cuando dos versiones del juego no se entienden: así un móvil con la página vieja guardada no entra en una partida nueva
-  const ID = () => 'plaza-malinas3-' + N.sala, opt = () => self.OPCIONES_PEER || {}, ev = (k, ...a) => N.ev[k] && N.ev[k](...a), otra = ms => { clearTimeout(tim); if (!paro) tim = setTimeout(entra, ms + Math.random() * 700); };
+  const ID = () => 'plaza-malinas4-' + N.sala, opt = () => self.OPCIONES_PEER || {}, ev = (k, ...a) => N.ev[k] && N.ev[k](...a), otra = ms => { clearTimeout(tim); if (!paro) tim = setTimeout(entra, ms + Math.random() * 700); };
   N.manda = (o, uid) => { if (N.host) { for (const i of inv.values()) if (i.c.open && (!uid || i.uid === uid)) i.c.send(o); } else if (con && con.open) con.send(o); };
   N.cuantos = () => N.host ? inv.size + 1 : 0;
   function anfitrion(p, g) {
