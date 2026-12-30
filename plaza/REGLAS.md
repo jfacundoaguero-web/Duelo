@@ -115,7 +115,7 @@ Porra, raqueta, palo, bate y arco básico pesan 1 kg; la cadena, 2; el arco de c
 
 Los valores están en `deporte.js` (`TOTAL` y `zombie`). El estudio del que salen está en <https://claude.ai/artifact/AXy9auWXVP3gFxxyU6tUBk>.
 
-El nivel de los zombies es el número de la ronda, y 5 más en las mazmorras (véase «Las mazmorras»):
+El nivel de los zombies es el número de la ronda, 2 más por cada zona después de la primera (véase «Las zonas») y 5 más en las mazmorras (véase «Las mazmorras»):
 
 | Ronda | Experiencia por zombie | Vida | Daño |
 |---|---|---|---|
@@ -141,10 +141,35 @@ El nivel de los zombies es el número de la ronda, y 5 más en las mazmorras (v�
 ## La ciudad y la muralla
 
 - Se anda por toda la ciudad hasta la muralla, y por fuera hasta 34 m más allá, donde hay una valla de madera (P).
+- La ciudad está dividida en 9 zonas (véase «Las zonas»).
 - La muralla solo se cruza por sus 12 puertas, que están siempre abiertas (P). Los zombies también pasan por ellas. Por los arcos del río no se pasa.
 - Hay 63 bicis, una de ellas cerca de cada puerta por dentro (P).
 - Al lado de una puerta, la pantalla dice su nombre, y en el mapa entero salen las 12.
 - El número de zombies no cambia con el tamaño de la ciudad: salen siempre alrededor de los jugadores.
+
+## Las zonas
+
+La ciudad se recorre en orden, siguiendo las agujas del reloj. Se empieza en el centro.
+
+| Zona | Nivel de los zombies en la ronda 1 | Vida | Daño | Experiencia |
+|---|---|---|---|---|
+| 1. Centro | 1 | 60 | 10 | 50 |
+| 2. Koepoort | 3 | 96 | 14 | 200 |
+| 3. Nekkerspoel | 5 | 132 | 18 | 700 |
+| 4. Zandpoort | 7 | 168 | 22 | 1800 |
+| 5. Kruidtuin | 9 | 204 | 26 | 2900 |
+| 6. Hanswijk | 11 | 240 | 30 | 5000 |
+| 7. Brusselpoort | 13 | 276 | 34 | 7200 |
+| 8. Adegem | 15 | 312 | 38 | 10.000 |
+| 9. Begijnhof | 17 | 348 | 42 | 13.000 |
+
+- Son 2 niveles más por zona (`REG.zona`), y cada ronda suma otro en todas (P). Un zombie conserva el nivel de la zona en la que salió, aunque persiga a alguien hasta otra (P).
+- Entre una zona y la siguiente hay un solo paso, con un cartel colgado, siempre abierto (P). Las demás calles de la frontera están cortadas con cajas, también por fuera de la muralla.
+- De la 9 al centro se cruza con un botón, y solo en ese sentido (P).
+- Quien cae vuelve a la entrada de su zona, con 3 segundos sin que le hagan daño; en el centro y en las mazmorras, a Den Beer (P).
+- La ficha guarda la zona (`zo`): quien sale y vuelve a entrar en la misma sala empieza en la entrada de la zona en la que estaba (P).
+- Los zombies que se quedan lejos de todos salen otra vez cerca del jugador que menos tiene alrededor. Si alguien se queda casi sin zombies por estar en otra zona, se le mandan los que nadie ve (P).
+- Los datos están en `zonas.json`, que hace `planta-zonas/juego.py`. Las casillas de los cortes se cierran al cargar (`cierra` en `mundo.js`).
 
 ## Las mazmorras
 

@@ -57,9 +57,9 @@ window.Deporte = (() => {
   function falta(f, k, ronda) { const c = cosas[k], A = armas[c.arma]; if (A && !puede(f, c.arma)) return { m: 'hab', hab: A.hab, min: A.min, hay: f.hab[A.hab] }; if (porRonda.has(k) && f.tom[k] === ronda + 1) return { m: 'ronda' }; if (k === 'bebida') return null; if ((f.inv[k] || 0) >= (c.lote || 1)) return { m: 'ya' }; if (!cabe(f, k, c.lote || 1)) return { m: 'peso' }; return null; }
 
   /* ---------- la ficha de un jugador ---------- */
-  const nueva = (dad, hab) => ({ dad: dad || [12, 24, 24], hab: hab || [12, 12, 12, 12, 12], lib: 0, e: 2, xp: 0, niv: 1, inv: { porra: 1 }, pue: {}, tom: {} });
+  const nueva = (dad, hab) => ({ dad: dad || [12, 24, 24], hab: hab || [12, 12, 12, 12, 12], lib: 0, e: 2, xp: 0, niv: 1, inv: { porra: 1 }, pue: {}, tom: {}, zo: 1 });
   const ent = (v, a, b) => Number.isFinite(v) ? lim(Math.round(v), a, b) : a;
-  function sana(f) { if (!f || !Array.isArray(f.hab) || f.hab.length !== 5 || !f.inv) return null; const o = nueva((f.dad || []).slice(0, 3).map(v => ent(v, ...DADO)), f.hab.map(v => ent(v, MIN, 999))); o.lib = ent(f.lib, 0, 999); o.niv = ent(f.niv, 1, TOPE); { const n = nivel(o.niv); o.xp = Math.min(n - 1, f.e === 2 ? ent(f.xp, 0, n) : Math.floor(ent(f.xp, 0, 1e6) / nivelV(o.niv) * n)); } // una ficha de antes conserva el nivel y la parte que llevaba del siguiente
+  function sana(f) { if (!f || !Array.isArray(f.hab) || f.hab.length !== 5 || !f.inv) return null; const o = nueva((f.dad || []).slice(0, 3).map(v => ent(v, ...DADO)), f.hab.map(v => ent(v, MIN, 999))); o.lib = ent(f.lib, 0, 999); o.zo = ent(f.zo || 1, 1, 9); o.niv = ent(f.niv, 1, TOPE); { const n = nivel(o.niv); o.xp = Math.min(n - 1, f.e === 2 ? ent(f.xp, 0, n) : Math.floor(ent(f.xp, 0, 1e6) / nivelV(o.niv) * n)); } // una ficha de antes conserva el nivel y la parte que llevaba del siguiente
     o.inv = {}; for (const k of claves) if (f.inv[k] > 0) o.inv[k] = ent(f.inv[k], 0, 99); for (const k in pone) if (o.inv[k] && (!f.pue || f.pue[k])) o.pue[k] = 1; for (const k of porRonda) if (f.tom && f.tom[k] > 0) o.tom[k] = ent(f.tom[k], 0, 1e6); return o; }
   function gana(f, n) { let s = 0; f.xp += n; while (f.niv < TOPE && f.xp >= nivel(f.niv)) { f.xp -= nivel(f.niv); f.niv++; f.hab = f.hab.map(v => v + 1); f.lib += LIBRES; s++; } if (f.niv >= TOPE) f.xp = Math.min(f.xp, nivel(TOPE) - 1); return s; }
 
