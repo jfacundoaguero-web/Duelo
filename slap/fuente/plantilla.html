@@ -13,7 +13,7 @@ button{font:inherit;font-weight:700;color:inherit;border:0;cursor:pointer;min-he
 #top{position:fixed;inset:0 0 auto;padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left));display:flex;flex-wrap:wrap;gap:6px;align-items:center;pointer-events:none}
 #top button{pointer-events:auto;background:#0c1118b8;padding:0 12px;font-size:14px;white-space:nowrap}#best{margin-left:auto;font-size:14px;font-weight:700;white-space:nowrap;text-align:right;text-shadow:0 1px 4px #000}
 #pads{position:fixed;inset:auto 0 0;padding:0 14px calc(18px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr;gap:12px;pointer-events:none}
-.pad{padding:10px 12px;border-radius:8px;background:#0c1118a8;border-top:3px solid var(--blu);transition:opacity .2s;font-size:14px;line-height:1.3}.pad b{display:block;font-size:15px}#padR{border-color:var(--yel)}.pad.on{opacity:.12}
+.pad{padding:10px 12px;border-radius:8px;background:#0c1118a8;border-top:3px solid var(--blu);transition:opacity .2s;font-size:14px;line-height:1.3}.pad b{display:block;font-size:15px}#padR{border-color:var(--yel)}#pads.off .pad{opacity:0}
 #res{position:fixed;inset:auto 0 0;margin:auto;max-width:480px;background:var(--paper);color:var(--ink);border-radius:14px 14px 0 0;padding:14px 18px calc(16px + env(safe-area-inset-bottom));display:grid;gap:9px}
 #rh{display:flex;justify-content:space-between;align-items:center;gap:12px}#rz{font-size:22px;line-height:1.15;font-weight:800;margin:0}#rz.bad{color:var(--red)}#rk{white-space:nowrap;font-weight:700}#rv{font-size:40px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
 #rs{margin:0}.bar{position:relative;height:14px;background:#cfc8b8;border-radius:3px}#fb{height:100%;background:var(--red);border-radius:3px}#fk{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1px;background:var(--ink)}
@@ -25,15 +25,17 @@ h2{margin:0;font-size:22px;line-height:1.2}h3{margin:0 0 8px;font-size:17px}ol{m
 input[type=range]{width:100%;height:36px;accent-color:var(--red);margin:0;display:block}
 #qr{width:min(240px,60vw,45vh);margin:auto;background:#fff;border-radius:6px;overflow:hidden}#qr svg{display:block;width:100%;height:auto}#link{margin:0;text-align:center;font-weight:600;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:#0c1118;font-size:20px;font-weight:700;z-index:9}
+#sPlay{place-items:center;background:#0c111899}#goP{background:var(--red);font-size:24px;min-width:200px;min-height:72px;padding:0 36px}
 @media(min-width:560px){.two{grid-template-columns:1fr 1fr}}
-@media(orientation:landscape) and (max-height:520px){#res{margin:0 0 0 auto;max-width:360px;border-radius:14px 0 0 0}.pad{max-width:260px}#padR{justify-self:end}.sheet>div{max-width:680px}#qr{width:42vh}}
+@media(orientation:landscape) and (max-height:520px){#res{margin:0 0 0 auto;max-width:360px;border-radius:14px 0 0 0}.pad{max-width:225px;padding:6px 10px;font-size:12px;line-height:1.25}.pad b{font-size:13px}#pads{padding-bottom:calc(10px + env(safe-area-inset-bottom))}#padR{justify-self:end}.sheet>div{max-width:680px}#qr{width:42vh}}
 </style></head><body>
 <canvas id="c"></canvas><canvas id="t" aria-label="Slap Champ"></canvas>
-<div id="top"><button id="bBody"></button><button id="bHow"></button><button id="bShare"></button><span id="best"></span></div>
+<div id="top"><button id="bBody"></button><button id="bHow"></button><button id="bShare"></button><button id="bFs" hidden></button><span id="best"></span></div>
 <div id="pads"><div class="pad" id="padL"><b id="hL"></b><span id="dL"></span></div><div class="pad" id="padR"><b id="hR"></b><span id="dR"></span></div></div>
 <section id="res" hidden role="status"><div id="rh"><h2 id="rz"></h2><span id="rk"><span id="rv"></span> km/h</span></div><p id="rs"></p>
 <div id="rf"><div class="row"><span id="fn"></span><span id="fkn"></span></div><div class="bar"><div id="fb"></div><div id="fk"></div></div><div class="row" style="margin-top:10px"><span id="sn"></span></div><div id="split"><div id="sb"></div><div id="sa"></div></div></div>
 <div class="act"><button class="sec" id="rep"></button><button class="main" id="again"></button></div></section>
+<div id="sPlay" class="sheet" hidden><button id="goP"></button></div>
 <div class="sheet" id="sHow" hidden><div><h2 id="tHow"></h2><ol id="steps"></ol><button class="main" id="goH"></button></div></div>
 <div class="sheet" id="sBody" hidden><div><h2 id="tBody"></h2><div class="seg" id="p_who"></div><p id="tRi" style="margin:0"></p><button class="main" id="go"></button></div></div>
 <div class="sheet" id="sShare" hidden><div><h2 id="tShare"></h2><p id="dShare" style="margin:0"></p><div id="qr"></div><p id="link"></p><div class="act"><button class="sec" id="cShare"></button><button class="main" id="doShare"></button></div></div></div>
