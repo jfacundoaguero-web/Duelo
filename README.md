@@ -15,6 +15,14 @@ Juego para 1 a 4 móviles en una reconstrucción de la Grote Markt de Malinas: h
 - La planta de los edificios sale de OpenStreetMap: © colaboradores de OpenStreetMap, licencia ODbL (https://www.openstreetmap.org/copyright). El interior de los locales es inventado. La muralla sigue la ronda actual, que va por donde iba la antigua; de sus 12 puertas, solo la Brusselpoort sigue en pie y está hecha a partir de fotos, y el aspecto de las demás es en gran parte inventado. El juego no tiene relación con los negocios que aparecen.
 - Bibliotecas: three.js, PeerJS y qrcode-generator (Kazuhiko Arase), las tres con licencia MIT.
 
+## Slap Champ, simulador del bofetón (`slap/`)
+
+Prueba de la bofetada para un jugador, con dos dedos: https://jfacundoaguero-web.github.io/Duelo/slap/
+
+- El dedo izquierdo gira el cuerpo y el derecho mueve la mano. La velocidad de la mano es la suma de los dos giros, y cuenta más si el cuerpo gira rápido en el momento del golpe.
+- Los cuerpos se calculan con su peso y su altura. La fuerza y el umbral de K.O. son estimaciones, no medidas.
+- `index.html` es un solo archivo, creado con `python3 slap/fuente/montar.py`: `cuerpo.js` hace los cuerpos y `juego.js` la postura, el golpe y la pantalla. Usa three.js y qrcode-generator (MIT).
+
 ## Elementos del Bosco (`bosco/`)
 
 129 elementos de cuadros y dibujos del Bosco y de su taller, modelados en 3D, con sus páginas. Todavía no están en el juego. Ver [`bosco/README.md`](bosco/README.md).
