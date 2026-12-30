@@ -47,6 +47,30 @@ Un zombie de la ronda 1 tiene 60 de vida, y en cada ronda tiene 18 más (véase 
 | Arco de competición | Destreza | 30 | 60 | 1 | 1,2 |
 | Ballesta | Destreza | 60 | 100 | 1 | 3 |
 
+Las de las tiendas de las zonas (P). Los golpes para matar son los de la ronda 1 en la zona de la tienda, con los puntos justos:
+
+| Zona | Arma | Habilidad | Mínimo | Daño | Golpes para matar | Segundos entre golpes |
+|---|---|---|---|---|---|---|
+| 2 | Llave inglesa | Fuerza | 14 | 38 | 3 | 0,9 |
+| 2 | Martillo | Fuerza | 20 | 48 | 2 | 1,1 |
+| 3 | Cadena antirrobo | Fuerza | 18 | 46 | 3 | 1,2 |
+| 3 | Bomba de hierro | Fuerza | 23 | 56 | 3 | 1,1 |
+| 4 | Sartén | Fuerza | 20 | 52 | 4 | 0,9 |
+| 4 | Rodillo | Fuerza | 26 | 64 | 3 | 1 |
+| 5 | Rastrillo | Fuerza | 24 | 64 | 4 | 1,2 |
+| 5 | Pala | Fuerza | 29 | 78 | 3 | 1,2 |
+| 6 | Remo | Fuerza | 28 | 82 | 3 | 1,3 |
+| 6 | Arpones (se lanzan) | Destreza | 34 | 110 | 3 | 1,4 |
+| 7 | Barra de hierro | Fuerza | 31 | 88 | 4 | 1 |
+| 7 | Pico | Fuerza | 36 | 112 | 3 | 1,35 |
+| 8 | Cuchillo de monte | Destreza | 32 | 78 | 4 | 0,6 |
+| 8 | Arco de caza | Destreza | 42 | 115 | 3 | 1,1 |
+| 8 | Ballesta de caza (atraviesa 4) | Destreza | 66 | 200 | 2 | 2,6 |
+| 9 | Espada | Fuerza | 36 | 118 | 3 | 0,9 |
+| 9 | Maza | Fuerza | 42 | 150 | 3 | 1,2 |
+| 9 | Alabarda | Fuerza | 44 | 140 | 3 | 1,3 |
+| 9 | Montante (solo en el alijo) | Fuerza | 50 | 210 | 2 | 1,3 |
+
 - La columna de golpes vale con los puntos justos. Con más habilidad pueden ser menos.
 - El palo de hockey llega a 2,8 m; la porra, a 2 m.
 - El virote de la ballesta atraviesa hasta 3 zombies.
@@ -164,12 +188,36 @@ La ciudad se recorre en orden, siguiendo las agujas del reloj. Se empieza en el 
 | 9. Begijnhof | 17 | 348 | 42 | 13.000 |
 
 - Son 2 niveles más por zona (`REG.zona`), y cada ronda suma otro en todas (P). Un zombie conserva el nivel de la zona en la que salió, aunque persiga a alguien hasta otra (P).
-- Entre una zona y la siguiente hay un solo paso, con un cartel colgado, siempre abierto (P). Las demás calles de la frontera están cortadas con cajas, también por fuera de la muralla.
-- De la 9 al centro se cruza con un botón, y solo en ese sentido (P).
+- Entre una zona y la siguiente hay un solo paso, con un cartel colgado y una verja cerrada con candado. Se abre con la llave de esa zona (véase «Los jefes de zona»). Las demás calles de la frontera están cortadas con cajas, también por fuera de la muralla.
+- De la 9 al centro se cruza con un botón, y solo en ese sentido (P). Hace falta la llave de la 9.
 - Quien cae vuelve a la entrada de su zona, con 3 segundos sin que le hagan daño; en el centro y en las mazmorras, a Den Beer (P).
 - La ficha guarda la zona (`zo`): quien sale y vuelve a entrar en la misma sala empieza en la entrada de la zona en la que estaba (P).
 - Los zombies que se quedan lejos de todos salen otra vez cerca del jugador que menos tiene alrededor. Si alguien se queda casi sin zombies por estar en otra zona, se le mandan los que nadie ve (P).
 - Los datos están en `zonas.json`, que hace `planta-zonas/juego.py`. Las casillas de los cortes se cierran al cargar (`cierra` en `mundo.js`).
+
+### Los jefes de zona, las llaves y el alijo
+
+Al final de cada zona, cerca del paso a la siguiente, hay una tienda con un jefe. Al caer da la llave del paso y suelta un alijo.
+
+| Zona | Tienda (P) | A cuánto está del paso | Para luchar (P) | Arma del alijo (P) |
+|---|---|---|---|---|
+| 1. Centro | Tienda de deporte, segunda planta | 190 m | lo de siempre | Martillo |
+| 2. Koepoort | Ferretería | 34 m | llave inglesa, martillo | Bomba de hierro |
+| 3. Nekkerspoel | Taller de bicis | 40 m | cadena antirrobo, bomba de hierro | Rodillo |
+| 4. Zandpoort | Cocina y menaje | 12 m | sartén, rodillo | Pala |
+| 5. Kruidtuin | Jardinería | 21 m | rastrillo, pala | Pico |
+| 6. Hanswijk | Tienda de pesca | 15 m | remo, arpones | Maza |
+| 7. Brusselpoort | Materiales de obra | 13 m | barra de hierro, pico | Arco de caza |
+| 8. Adegem | Caza y tiro con arco | 89 m | cuchillo de monte, arco de caza, ballesta de caza | Alabarda |
+| 9. Begijnhof | Anticuario | 10 m | espada, maza, alabarda | Montante |
+
+- Todas las tiendas tienen también flechas, virotes, vendas y bebida, con las mismas reglas que la de deporte. Son inventadas: las casas son reales, las tiendas no.
+- Se entra y se sale con el botón de la puerta (P). Los zombies de la calle no entran.
+- El jefe de zona tiene el nivel de los zombies de su zona, 5 veces su vida, 1,6 veces su daño y 5 veces su experiencia (P). No sale de la tienda y no vuelve una vez que se tiene su llave (P). En el centro es el jefe de la segunda planta de la tienda de deporte, que sigue volviendo en cada ronda, pero solo da llave y alijo la primera vez (P).
+- El alijo es un arma y, para cada jugador que esté en la partida, 24 flechas, 24 virotes y 6 vendas (P). Del arma hay una por jugador. Queda en el suelo y se recoge con «Coger». Está en `REG.alijo` y `REG.alijoN`.
+- La llave es de todo el equipo. La verja se abre con un botón y se queda abierta para todos (P). Las llaves y los pasos abiertos se guardan en la ficha (`ll` y `ab`, un bit por zona); al entrar alguien, se juntan los suyos con los del equipo.
+- En el mapa, un cuadro amarillo con una llave marca cada tienda, y se pone gris cuando se tiene su llave. En el mapa pequeño, un punto amarillo dice adónde hay que ir: a la tienda y, después, al paso (P).
+- Las tiendas están en `tiendas.js`. Cada una es una sala aparte, en las filas de más del mapa (plantas 6 a 13), y se levanta la primera vez que se entra (`salas` en `mundo.js`). Los sitios los elige `planta-zonas/tiendas.py`.
 
 ## Las mazmorras
 
