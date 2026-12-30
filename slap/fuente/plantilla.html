@@ -21,7 +21,7 @@ button{font:inherit;font-weight:700;color:inherit;border:0;cursor:pointer;min-he
 .act{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:3px}.main{background:var(--red);color:#fff;min-height:50px}.sec{background:#d9d2c2;color:var(--ink);min-height:50px}
 .sheet{position:fixed;inset:0;background:#0c1118cc;display:grid;align-items:end;justify-items:center;z-index:5}.sheet>div{background:var(--paper);color:var(--ink);width:100%;max-width:560px;max-height:100%;overflow:auto;border-radius:14px 14px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));display:grid;gap:14px;touch-action:pan-y}
 h2{margin:0;font-size:22px;line-height:1.2}h3{margin:0 0 8px;font-size:17px}ol{margin:0;padding-left:22px;display:grid;gap:9px}
-.two{display:grid;gap:18px}.lb{display:block;margin:10px 0 6px;font-size:14px;font-weight:600}.seg,.kg{display:grid;gap:6px;grid-template-columns:repeat(2,1fr)}.kg{grid-template-columns:repeat(3,1fr)}.seg button,.kg button{background:#ddd6c6}.seg button[aria-pressed=true],.kg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.two{display:grid;gap:18px}.lb{display:block;margin:10px 0 6px;font-size:14px;font-weight:600}.seg,.kg{display:grid;gap:6px;grid-template-columns:repeat(2,1fr)}.kg{grid-template-columns:repeat(3,1fr)}.seg button,.kg button{background:#ddd6c6}.seg button{padding:10px 8px;line-height:1.25}.seg span{display:block;font-size:14px;font-weight:500}.seg button[aria-pressed=true],.kg button[aria-pressed=true]{background:var(--ink);color:#fff}
 input[type=range]{width:100%;height:36px;accent-color:var(--red);margin:0;display:block}
 #qr{width:min(240px,60vw,45vh);margin:auto;background:#fff;border-radius:6px;overflow:hidden}#qr svg{display:block;width:100%;height:auto}#link{margin:0;text-align:center;font-weight:600;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:#0c1118;font-size:20px;font-weight:700;z-index:9}
@@ -35,10 +35,11 @@ input[type=range]{width:100%;height:36px;accent-color:var(--red);margin:0;displa
 <div id="rf"><div class="row"><span id="fn"></span><span id="fkn"></span></div><div class="bar"><div id="fb"></div><div id="fk"></div></div><div class="row" style="margin-top:10px"><span id="sn"></span></div><div id="split"><div id="sb"></div><div id="sa"></div></div></div>
 <div class="act"><button class="sec" id="rep"></button><button class="main" id="again"></button></div></section>
 <div class="sheet" id="sHow" hidden><div><h2 id="tHow"></h2><ol id="steps"></ol><button class="main" id="goH"></button></div></div>
-<div class="sheet" id="sBody" hidden><div><h2 id="tBody"></h2><div class="seg" id="p_sex"></div><div class="two"><section><h3 id="tMe"></h3><div id="p_me"></div></section><section><h3 id="tRi"></h3><div id="p_ri"></div></section></div><button class="main" id="go"></button></div></div>
+<div class="sheet" id="sBody" hidden><div><h2 id="tBody"></h2><div class="seg" id="p_who"></div><p id="tRi" style="margin:0"></p><button class="main" id="go"></button></div></div>
 <div class="sheet" id="sShare" hidden><div><h2 id="tShare"></h2><p id="dShare" style="margin:0"></p><div id="qr"></div><p id="link"></p><div class="act"><button class="sec" id="cShare"></button><button class="main" id="doShare"></button></div></div></div>
 <div id="load"><span id="loadT"></span></div>
 <script>/*THREE*/</script><script>/*QR*/</script>
-<script>{const T=window.THREE;
+<script>{
+/*DATOS*/
 /*JS*/
 }</script></body></html>
