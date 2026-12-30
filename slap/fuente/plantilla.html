@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Slap Champ · Simulador del bofetón</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#0c1118">
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:dark;--paper:#efeade;--ink:#1a1d23;--red:#b3202b;--yel:#ffe14d;--blu:#78beff}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#0c1118;color:#fff;font:500 16px/1.35 system-ui,-apple-system,Roboto,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;font-weight:700;color:inherit;border:0;cursor:pointer;min-height:44px;border-radius:8px;touch-action:manipulation}button:focus-visible,input:focus-visible{outline:3px solid var(--blu);outline-offset:2px}
+#top{position:fixed;inset:0 0 auto;padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left));display:flex;flex-wrap:wrap;gap:6px;align-items:center;pointer-events:none}
+#top button{pointer-events:auto;background:#0c1118b8;padding:0 12px;font-size:14px;white-space:nowrap}#best{margin-left:auto;font-size:14px;font-weight:700;white-space:nowrap;text-align:right;text-shadow:0 1px 4px #000}
+#pads{position:fixed;inset:auto 0 0;padding:0 14px calc(18px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr;gap:12px;pointer-events:none}
+.pad{padding:10px 12px;border-radius:8px;background:#0c1118a8;border-top:3px solid var(--blu);transition:opacity .2s;font-size:14px;line-height:1.3}.pad b{display:block;font-size:15px}#padR{border-color:var(--yel)}.pad.on{opacity:.12}
+#res{position:fixed;inset:auto 0 0;margin:auto;max-width:480px;background:var(--paper);color:var(--ink);border-radius:14px 14px 0 0;padding:14px 18px calc(16px + env(safe-area-inset-bottom));display:grid;gap:9px}
+#rh{display:flex;justify-content:space-between;align-items:center;gap:12px}#rz{font-size:22px;line-height:1.15;font-weight:800;margin:0}#rz.bad{color:var(--red)}#rk{white-space:nowrap;font-weight:700}#rv{font-size:40px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
+#rs{margin:0}.bar{position:relative;height:14px;background:#cfc8b8;border-radius:3px}#fb{height:100%;background:var(--red);border-radius:3px}#fk{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1px;background:var(--ink)}
+.row{display:flex;justify-content:space-between;font-size:14px;font-weight:600;margin-bottom:5px}#split{display:flex;gap:2px;height:14px;border-radius:3px;overflow:hidden}#sb{background:#2f6fae;flex-basis:0}#sa{background:#c79a00;flex-basis:0}
+.act{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:3px}.main{background:var(--red);color:#fff;min-height:50px}.sec{background:#d9d2c2;color:var(--ink);min-height:50px}
+.sheet{position:fixed;inset:0;background:#0c1118cc;display:grid;align-items:end;justify-items:center;z-index:5}.sheet>div{background:var(--paper);color:var(--ink);width:100%;max-width:560px;max-height:100%;overflow:auto;border-radius:14px 14px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));display:grid;gap:14px;touch-action:pan-y}
+h2{margin:0;font-size:22px;line-height:1.2}h3{margin:0 0 8px;font-size:17px}ol{margin:0;padding-left:22px;display:grid;gap:9px}
+.two{display:grid;gap:18px}.lb{display:block;margin:10px 0 6px;font-size:14px;font-weight:600}.seg,.kg{display:grid;gap:6px;grid-template-columns:repeat(2,1fr)}.kg{grid-template-columns:repeat(3,1fr)}.seg button,.kg button{background:#ddd6c6}.seg button[aria-pressed=true],.kg button[aria-pressed=true]{background:var(--ink);color:#fff}
+input[type=range]{width:100%;height:36px;accent-color:var(--red);margin:0;display:block}
+#qr{width:min(240px,60vw,45vh);margin:auto;background:#fff;border-radius:6px;overflow:hidden}#qr svg{display:block;width:100%;height:auto}#link{margin:0;text-align:center;font-weight:600;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#0c1118;font-size:20px;font-weight:700;z-index:9}
+@media(min-width:560px){.two{grid-template-columns:1fr 1fr}}
+@media(orientation:landscape) and (max-height:520px){#res{margin:0 0 0 auto;max-width:360px;border-radius:14px 0 0 0}.pad{max-width:260px}#padR{justify-self:end}.sheet>div{max-width:680px}#qr{width:42vh}}
+</style></head><body>
+<canvas id="c"></canvas><canvas id="t" aria-label="Slap Champ"></canvas>
+<div id="top"><button id="bBody"></button><button id="bHow"></button><button id="bShare"></button><span id="best"></span></div>
+<div id="pads"><div class="pad" id="padL"><b id="hL"></b><span id="dL"></span></div><div class="pad" id="padR"><b id="hR"></b><span id="dR"></span></div></div>
+<section id="res" hidden role="status"><div id="rh"><h2 id="rz"></h2><span id="rk"><span id="rv"></span> km/h</span></div><p id="rs"></p>
+<div id="rf"><div class="row"><span id="fn"></span><span id="fkn"></span></div><div class="bar"><div id="fb"></div><div id="fk"></div></div><div class="row" style="margin-top:10px"><span id="sn"></span></div><div id="split"><div id="sb"></div><div id="sa"></div></div></div>
+<div class="act"><button class="sec" id="rep"></button><button class="main" id="again"></button></div></section>
+<div class="sheet" id="sHow" hidden><div><h2 id="tHow"></h2><ol id="steps"></ol><button class="main" id="goH"></button></div></div>
+<div class="sheet" id="sBody" hidden><div><h2 id="tBody"></h2><div class="seg" id="p_sex"></div><div class="two"><section><h3 id="tMe"></h3><div id="p_me"></div></section><section><h3 id="tRi"></h3><div id="p_ri"></div></section></div><button class="main" id="go"></button></div></div>
+<div class="sheet" id="sShare" hidden><div><h2 id="tShare"></h2><p id="dShare" style="margin:0"></p><div id="qr"></div><p id="link"></p><div class="act"><button class="sec" id="cShare"></button><button class="main" id="doShare"></button></div></div></div>
+<div id="load"><span id="loadT"></span></div>
+<script>/*THREE*/</script><script>/*QR*/</script>
+<script>{const T=window.THREE;
+/*JS*/
+}</script></body></html>
