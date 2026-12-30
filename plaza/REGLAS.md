@@ -242,3 +242,7 @@ El mapa por el que se anda tiene un solo nivel. Las dos plantas de arriba de la 
 ## Cómo se carga la ciudad
 
 `plaza.bin.gz` trae el centro, los interiores y el mapa de por dónde se anda en toda la ciudad. Lo demás va en los `barrio_*.bin.gz`, que se bajan solos al acercarse a unos 500 m (`barrios` en `mundo.js`). Los números que se mandan por la red admiten hasta 1.023 m a cada lado de la plaza. De norte a sur van corridos 65 m, para que quepan las filas de las mazmorras.
+
+## La música
+
+`musica-mayor.mp3` suena en calma y `musica-oscuro.mp3` con zombies cerca, las dos a la vez y por la misma nota. Dentro de la catedral callan y suena el canto, «Redime me, Domine» (`musica-catedral.mp3`, 4 min, coro, órgano, violonchelo y flauta, sin voz sintética), haya o no zombies en la puerta. El canto se baja al acercarse a unos 110 m, se repite sin silencio y, al volver a entrar, sigue por donde iba. Está en `musica.js`.
