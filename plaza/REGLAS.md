@@ -266,6 +266,18 @@ Si en 3 segundos hay menos de 27 imágenes por segundo, baja la resolución; si 
 - El resplandor sale solo de lo que da luz: el canal alfa de la imagen dice qué es. Por eso lo transparente lleva `Luz.mate`, para no escribir en él.
 - `brillos.json`: sitio de 1.893 luces y 1.441 chimeneas. Lo hace `brillos.mjs` a partir de la ciudad.
 
+### Efectos pesados
+
+Van con su propio botón, «Efectos pesados», al lado del de «Gráficos». De salida están desactivados y cada móvil guarda lo suyo. Se suman a los gráficos medios o altos: si se activan con los bajos, estos suben a medios; si se eligen los bajos, se desactivan. No se apagan solos; si va lento, solo baja la resolución. No cambian las reglas ni viajan por la red.
+
+- **Sombras en toda la ciudad:** las casas tapan la luna en 210 m a la redonda. Se calculan una vez y se rehacen al andar 26 m. Las sombras de los personajes llegan a 22 m.
+- **Espejos exactos:** el hielo, los charcos y el agua reflejan la escena, dibujada otra vez desde el otro lado, a la mitad de resolución.
+- **Niebla con volumen:** se recorre cada rayo de la mirada en 26 pasos y se suma la luz de la luna, las farolas, las antorchas y la linterna. También en las mazmorras.
+- **Tela simulada:** las 8 banderas más cercanas y las capas de los jefes tienen peso, viento y choque con la espalda. Las banderas de lejos siguen con el movimiento imitado.
+- **PBR en los edificios, por fuera:** relieve, aspereza y brillo sacados de cada textura al activarlo. Los interiores de los locales no cambian.
+
+Código en `pesado.js` y, dentro de los materiales, en `luz.js` (`PES`).
+
 ## Cosas que se rompen
 
 Cajas, barriles, macetas con abeto, muñecos de nieve y regalos (`rompibles.js`). Están en los tres niveles, en los mismos sitios en todos los móviles, y no dan nada. Andando se rodean; se rompen al golpearlos, al pasar corriendo o en bici, con una flecha propia o cuando pasa un zombie corriendo. Lo roto sigue roto mientras quede alguien en la partida, también para quien llega después (mensaje `i`).
