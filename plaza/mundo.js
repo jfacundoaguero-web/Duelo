@@ -29,6 +29,8 @@ window.Mundo = (() => {
     if (dentro) q.fog = false;
     return mats[id] = q;
   }
+  // los materiales de la calle que llevan dibujo, para sacarles el relieve
+  W.conTextura = () => Object.keys(mats).filter(k => !k.endsWith('*') && mats[k].map && mats[k].isMeshLambertMaterial).map(k => ({ k, m: mats[k] }));
   function malla(s, m, dentro) {
     const at = (A, a, n, norm = true) => new T.BufferAttribute(new A(s.buf, s.o + a[0], a[1]), n, norm), g = new T.BufferGeometry();
     g.setAttribute('position', at(Int16Array, m.p, 4)); g.setAttribute('normal', at(Int8Array, m.n, 4)); g.setAttribute('color', at(Uint8Array, m.col, 4));
