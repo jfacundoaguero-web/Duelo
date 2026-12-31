@@ -30,18 +30,22 @@ window.Munecos = (() => {
   // las 15 matrices de una postura, en filas de 3 x 4
   function huesos(f, out, o) { f.c.updateMatrixWorld(true); f.J.forEach((j, i) => { M4.multiplyMatrices(j.matrixWorld, f.inv[i]); const e = M4.elements; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) out[o + i * 12 + r * 4 + c] = e[c * 4 + r]; }); }
   const texM = (d, h) => { const t = new T.DataTexture(d, HU * 3, h, T.RGBAFormat, T.FloatType); t.minFilter = t.magFilter = T.NearestFilter; t.needsUpdate = true; return t; };
-  function material(f, tm) {
-    const m = new T.MeshLambertMaterial({ map: f.t, vertexColors: true, side: T.DoubleSide, alphaTest: f.alfa ? .5 : 0 });
-    m.onBeforeCompile = s => { s.uniforms.tM = { value: tm };
-      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-attribute vec3 aB, aW, aF; attribute float aO; attribute vec2 aE; uniform highp sampler2D tM; varying float vG;
+  const HUESOS = `#include <common>
+attribute vec3 aB, aW, aF; attribute float aO; attribute vec2 aE; uniform highp sampler2D tM; varying float vG, vO;
 mat4 hu(float b, float r){ int x = int(b + .5) * 3, y = int(r + .5); return transpose(mat4(texelFetch(tM, ivec2(x, y), 0), texelFetch(tM, ivec2(x + 1, y), 0), texelFetch(tM, ivec2(x + 2, y), 0), vec4(0., 0., 0., 1.))); }
-mat4 po(float r){ mat4 m = hu(aB.x, r) * aW.x; if (aW.y > 0.) m += hu(aB.y, r) * aW.y; if (aW.z > 0.) m += hu(aB.z, r) * aW.z; return m; }`)
-        .replace('#include <beginnormal_vertex>', 'mat4 mH = po(aF.x); if (aF.z > .01) mH = mH * (1. - aF.z) + po(aF.y) * aF.z; vec3 objectNormal = mat3(mH) * normal; vG = aE.y;')
-        .replace('#include <begin_vertex>', 'vec3 transformed = (mH * vec4(position, 1.)).xyz; if (aO > .5 && aE.x < .5) transformed = vec3(0.);');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vG;').replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.), vG * .55);'); };
+mat4 po(float r){ mat4 m = hu(aB.x, r) * aW.x; if (aW.y > 0.) m += hu(aB.y, r) * aW.y; if (aW.z > 0.) m += hu(aB.z, r) * aW.z; return m; }`, DOBLA = 'mat4 mH = po(aF.x); if (aF.z > .01) mH = mH * (1. - aF.z) + po(aF.y) * aF.z; ', PONV = 'vec3 transformed = (mH * vec4(position, 1.)).xyz; if (aO > .5 && aE.x < .5) transformed = vec3(0.);';
+  // pbr: material físico, que refleja el ambiente (los jefes)
+  function material(f, tm, pbr) {
+    const o = { map: f.t, vertexColors: true, side: T.DoubleSide, alphaTest: f.alfa ? .5 : 0 }, m = pbr ? new T.MeshStandardMaterial({ ...o, ...pbr }) : new T.MeshLambertMaterial(o);
+    m.onBeforeCompile = s => { s.uniforms.tM = { value: tm };
+      s.vertexShader = s.vertexShader.replace('#include <common>', HUESOS)
+        .replace('#include <beginnormal_vertex>', DOBLA + 'vec3 objectNormal = mat3(mH) * normal; vG = aE.y; vO = aO;')
+        .replace('#include <begin_vertex>', PONV);
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vG, vO;').replace('#include <dithering_fragment>', '#include <dithering_fragment>\n#if CAL > 0\nif (vO > .5) { gl_FragColor.rgb = max(gl_FragColor.rgb, pow(diffuseColor.rgb, vec3(.42)) * 1.25); gl_FragColor.a = 1.; }\n#endif\ngl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.), vG * .55);'); };
     return Luz.mat(m, 'FIG');
   }
+  // para que la sombra siga a los huesos
+  function sombra(tm) { const m = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, side: T.DoubleSide }); m.onBeforeCompile = s => { s.uniforms.tM = { value: tm }; s.vertexShader = s.vertexShader.replace('#include <common>', HUESOS).replace('#include <begin_vertex>', DOBLA + PONV); }; return m; }
   // ---------- posturas calculadas de antemano ----------
   const suma = (c, f) => { f(c); };
   const Z = { // brazos y cabeza de zombie sobre el paso normal
@@ -63,15 +67,20 @@ mat4 po(float r){ mat4 m = hu(aB.x, r) * aW.x; if (aW.y > 0.) m += hu(aB.y, r) *
   }
   // ---------- un tipo de persona, tantas copias como hagan falta ----------
   class Tropa {
-    constructor(p, z, clips, max, cerca, nivel = 1) { const f = this.f = cerca ? cerca.f : funde(p, z), t = this.t = cerca ? cerca.t : tabla(f, clips); this.C = t.C; this.max = max; const g = new T.InstancedBufferGeometry(); for (const k in f.G.attributes) g.setAttribute(k, f.G.attributes[k]); g.setIndex(f.ix[cerca ? nivel : 0]); // 0 = cerca, 1 y 2 = mallas más sencillas para lejos
+    constructor(p, z, clips, max, cerca, nivel = 1, pbr = null) { const f = this.f = cerca ? cerca.f : funde(p, z), t = this.t = cerca ? cerca.t : tabla(f, clips); this.C = t.C; this.max = max; const g = new T.InstancedBufferGeometry(); for (const k in f.G.attributes) g.setAttribute(k, f.G.attributes[k]); g.setIndex(f.ix[cerca ? nivel : 0]); // 0 = cerca, 1 y 2 = mallas más sencillas para lejos
       this.aF = new T.InstancedBufferAttribute(new Float32Array(max * 3), 3); this.aE = new T.InstancedBufferAttribute(new Float32Array(max * 2), 2); this.aF.setUsage(T.DynamicDrawUsage); this.aE.setUsage(T.DynamicDrawUsage); g.setAttribute('aF', this.aF); g.setAttribute('aE', this.aE);
-      this.m = new T.InstancedMesh(g, material(f, t.tm), max); this.m.instanceMatrix.setUsage(T.DynamicDrawUsage); this.m.frustumCulled = false; this.n = 0; }
+      this.m = new T.InstancedMesh(g, material(f, t.tm, pbr), max); if (!cerca || pbr) { this.m.castShadow = true; this.m.customDepthMaterial = sombra(t.tm); } this.m.instanceMatrix.setUsage(T.DynamicDrawUsage); this.m.frustumCulled = false; this.n = 0; }
     vacia() { this.n = 0; }
     pon(mat, clip, u, ojos, brillo) { const i = this.n; if (i >= this.max) return; const c = this.C[clip], x = c.una ? Math.min(.9999, u) * (c.n - 1) : (u - Math.floor(u)) * c.n, a = Math.floor(x); this.aF.setXYZ(i, c.o + a, c.o + (c.una ? Math.min(c.n - 1, a + 1) : (a + 1) % c.n), x - a); this.aE.setXY(i, ojos ? 1 : 0, brillo || 0); this.m.setMatrixAt(i, mat); this.n++; }
+    // dónde está un punto de un hueso (h) en la postura que se dibuja; p va en las medidas del personaje
+    punto(h, p, clip, u, mat) { const c = this.C[clip], f = c.o + Math.floor(c.una ? Math.min(.9999, u) * (c.n - 1) : (u - Math.floor(u)) * c.n), a = this.t.tm.image.data, o = f * HU * 12 + h * 12, { x, y, z } = p; return p.set(a[o] * x + a[o + 1] * y + a[o + 2] * z + a[o + 3], a[o + 4] * x + a[o + 5] * y + a[o + 6] * z + a[o + 7], a[o + 8] * x + a[o + 9] * y + a[o + 10] * z + a[o + 11]).applyMatrix4(mat); }
+    hueso(h, clip, u, out) { const c = this.C[clip], f = c.o + Math.floor(c.una ? Math.min(.9999, u) * (c.n - 1) : (u - Math.floor(u)) * c.n), a = this.t.tm.image.data, o = f * HU * 12 + h * 12; return out.set(a[o], a[o + 1], a[o + 2], a[o + 3], a[o + 4], a[o + 5], a[o + 6], a[o + 7], a[o + 8], a[o + 9], a[o + 10], a[o + 11], 0, 0, 0, 1); }
+    // los ojos encendidos, en las medidas del personaje: [izquierdo, derecho]
+    ojos() { const f = this.f; if (f.ojos) return f.ojos; const A = f.G.attributes, q = [[0, 0, 0, 0], [0, 0, 0, 0]]; for (let i = 0; i < A.aO.count; i++) if (A.aO.getX(i) > .5) { const x = A.position.getX(i), e = q[x > 0 ? 1 : 0]; e[0] += x; e[1] += A.position.getY(i); e[2] += A.position.getZ(i); e[3]++; } return f.ojos = q.filter(e => e[3]).map(e => new T.Vector3(e[0] / e[3], e[1] / e[3], e[2] / e[3])); }
     fin() { this.m.count = this.n; this.m.visible = this.n > 0; this.m.instanceMatrix.needsUpdate = this.aF.needsUpdate = this.aE.needsUpdate = true; }
   }
   // ---------- jugador, calculado en vivo ----------
-  const porra = () => { const g = new T.Group(), m = c => Luz.mat(new T.MeshLambertMaterial({ color: new T.Color(c).convertSRGBToLinear() }), 'FIG'), a = (r0, r1, h, c, z) => { const o = new T.Mesh(new T.CylinderGeometry(r0, r1, h, 10), m(c)); o.rotation.x = PI / 2; o.position.z = z; g.add(o); }; a(.13, .11, 1.95, '#1d1d22', .72); a(.14, .14, .6, '#4a4a55', 0); a(.19, .19, .08, '#6a6a75', .32); return g; };
+  const porra = () => { const g = new T.Group(), m = c => Luz.mat(new T.MeshLambertMaterial({ color: new T.Color(c).convertSRGBToLinear() }), 'FIG'), a = (r0, r1, h, c, z) => { const o = new T.Mesh(new T.CylinderGeometry(r0, r1, h, 10), m(c)); o.rotation.x = PI / 2; o.position.z = z; g.add(o); }; a(.13, .11, 1.95, '#1d1d22', .72); g.children[0].castShadow = true; a(.14, .14, .6, '#4a4a55', 0); a(.19, .19, .08, '#6a6a75', .32); return g; };
   // cadena con peso: cada eslabón tira del siguiente (posiciones en metros, en el mundo)
   const NE = 13, SEG = .2 * K, e1 = new T.Vector3(), e2 = new T.Vector3(), arriba = new T.Vector3(0, 1, 0), qe = new T.Quaternion(), qg = new T.Quaternion().setFromAxisAngle(arriba, PI / 2), uno = new T.Vector3(1, 1, 1), gi = new T.Matrix4();
   class Cadena {
@@ -83,7 +92,7 @@ mat4 po(float r){ mat4 m = hu(aB.x, r) * aW.x; if (aW.y > 0.) m += hu(aB.y, r) *
   }
   const mezcla = (v) => { const L = [[2.2, GAIT.caminar], [4.17, GAIT.caminar], [8.33, GAIT.trotar], [16.7, GAIT.correr]]; if (v <= 4.17) return { ...GAIT.caminar, v: Math.max(1.5, v), w: Math.min(1, v / 1.5) }; for (let i = 1; i < 3; i++) if (v <= L[i + 1][0] || i === 2) { const k = Math.min(1, (v - L[i][0]) / (L[i + 1][0] - L[i][0])), o = {}; for (const q in L[i][1]) o[q] = lerp(L[i][1][q], L[i + 1][1][q], k); o.w = 1; return o; } };
   class Jugador {
-    constructor(p) { const f = this.f = funde(p, false); this.d = new Float32Array(HU * 12); this.tm = texM(this.d, 1); this.g = new T.Group(); const G = f.G; const n = G.attributes.position.count, z = (s) => new T.BufferAttribute(new Float32Array(n * s), s); G.setAttribute('aF', z(3)); G.setAttribute('aE', z(2)); this.m = new T.Mesh(G, material(f, this.tm)); this.m.frustumCulled = false; this.g.add(this.m); this.po = porra(); this.po.matrixAutoUpdate = false; this.g.add(this.po); this.cd = new Cadena(); this.g.add(this.cd.m, this.cd.ca); this.g.scale.setScalar(K); if (f.p.burbuja) { const b = this.bu = new T.Mesh(new T.SphereGeometry(1.14, 20, 14), new T.MeshBasicMaterial({ color: 0xbfe0ee, transparent: true, opacity: .2, depthWrite: false })); b.matrixAutoUpdate = false; this.g.add(b); } this.ph = 0; this.ag = 0; this.ap = 0; this.caida = 0; this.off = new T.Matrix4().makeTranslation(0, -.24, 0); this.ofB = new T.Matrix4().makeTranslation(0, .1, 0); }
+    constructor(p) { const f = this.f = funde(p, false); this.d = new Float32Array(HU * 12); this.tm = texM(this.d, 1); this.g = new T.Group(); const G = f.G; const n = G.attributes.position.count, z = (s) => new T.BufferAttribute(new Float32Array(n * s), s); G.setAttribute('aF', z(3)); G.setAttribute('aE', z(2)); this.m = new T.Mesh(G, material(f, this.tm)); this.m.frustumCulled = false; this.m.castShadow = true; this.m.customDepthMaterial = sombra(this.tm); this.g.add(this.m); this.po = porra(); this.po.matrixAutoUpdate = false; this.g.add(this.po); this.cd = new Cadena(); this.g.add(this.cd.m, this.cd.ca); this.g.scale.setScalar(K); if (f.p.burbuja) { const b = this.bu = new T.Mesh(new T.SphereGeometry(1.14, 20, 14), Luz.mate(new T.MeshBasicMaterial({ color: 0xbfe0ee, transparent: true, opacity: .2, depthWrite: false }))); b.matrixAutoUpdate = false; this.g.add(b); } this.ph = 0; this.ag = 0; this.ap = 0; this.caida = 0; this.off = new T.Matrix4().makeTranslation(0, -.24, 0); this.ofB = new T.Matrix4().makeTranslation(0, .1, 0); }
     cristal() { if (this.bu) { this.bu.matrix.multiplyMatrices(this.f.c.head.matrixWorld, this.ofB); this.bu.matrixWorldNeedsUpdate = true; } }
     // s: { v: metros por segundo, cr: agachado, ga y gk: segundos desde el golpe y la patada, down }
     pose(s, dt, t) {
@@ -109,7 +118,7 @@ mat4 po(float r){ mat4 m = hu(aB.x, r) * aW.x; if (aW.y > 0.) m += hu(aB.y, r) *
     if (mod === 'arco') { const t = 1 - sm(0, .1, s.ga) * (1 - sm(.35, .6, s.ga)); m('up', [.02, -.55, 0], w); m('hd', [0, .5, 0], w); m('hr', [0, -.2, 0], w * (1 - g.w)); p.ik = [{ w, p: vk(-.3 - .3 * (1 - t), al + .12, .35 - .5 * (1 - t)), off: .3 }, { w, p: vk(.05, al + .05 + y, 2.1), off: .3 }]; }
     else if (mod === 'ballesta') { const b = sm(0, .06, s.ga) * (1 - sm(.06, .3, s.ga)) * .25; m('up', [.04, -.2, 0], w); m('hd', [.05, .15, .06], w); p.ik = [{ w, p: vk(-.42, al - .1, .95 - b), off: .28 }, { w, p: vk(-.05, al - .12 + y * .7, 1.85 - b), off: .28 }]; }
     else { const t = sm(0, .16, s.ga) * (s.ga < .45 ? 1 : 0), k = s.ga < .45 ? Math.max(w, 1 - sm(.25, .45, s.ga)) : w; m('up', [lerp(-.12, .25, t), lerp(.5, -.45, t), 0], k); m('hd', [0, lerp(-.4, .35, t), 0], k); m('aL', [lerp(-1.1, -.2, t), 0, .15, -.3, 0], k); p.ik = [{ w: k, p: vk(lerp(-1, -.35, t), al + lerp(.75, .1, t), lerp(-.55, 2, t)), off: .3 }, null]; } }
-  function enMano(j, s, k, c) { if (j.kM !== k) { if (j.mM) j.g.remove(j.mM); j.mM = null; j.kM = k; if (k) { j.mM = new T.Mesh(window.Deporte.modelo(k), window.Deporte.material()); j.mM.matrixAutoUpdate = false; j.mM.frustumCulled = false; j.g.add(j.mM); } }
+  function enMano(j, s, k, c) { if (j.kM !== k) { if (j.mM) j.g.remove(j.mM); j.mM = null; j.kM = k; if (k) { j.mM = new T.Mesh(window.Deporte.modelo(k), window.Deporte.material()); j.mM.matrixAutoUpdate = false; j.mM.frustumCulled = false; j.mM.castShadow = true; j.g.add(j.mM); } }
     const o = j.mM, w = j.ap, tipo = EN[k]; if (j.fl) j.fl.visible = false; if (!o) return; o.visible = !(tipo > 2 && s.ga < .5); const W = i => c.arms[i].wr.matrixWorld;
     if (tipo === 0) o.matrix.multiplyMatrices(W(0), j.off).scale(tresK);
     else { ma.set(0, -.3, tipo === 4 ? .12 : 0).applyMatrix4(W(tipo === 1 ? 1 : 0)); if (tipo === 2) { mb.set(0, -.3, 0).applyMatrix4(W(1)); qa.setFromUnitVectors(mb.clone().set(0, 0, 1), mb.sub(ma).lerp(tg.set(.5, -.55, 1), 1 - w).normalize()); ma.y += .12 * w; } else qa.setFromEuler(ea.set(tipo === 1 ? lerp(.9, (s.pit || 0), w) : tipo === 3 ? lerp(-1.35, -.12 + (s.pit || 0), w) : 0, 0, 0)); if (tipo === 1) ma.z -= .15 * w; o.matrix.compose(ma, qa, tresK); }
