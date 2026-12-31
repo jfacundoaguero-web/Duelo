@@ -246,3 +246,26 @@ El mapa por el que se anda tiene un solo nivel. Las dos plantas de arriba de la 
 ## La música
 
 `musica-mayor.mp3` suena en calma y `musica-oscuro.mp3` con zombies cerca, las dos a la vez y por la misma nota. Dentro de la catedral callan y suena el canto, «Redime me, Domine» (`musica-catedral.mp3`, 4 min, coro, órgano, violonchelo y flauta, sin voz sintética), haya o no zombies en la puerta. El canto se baja al acercarse a unos 110 m, se repite sin silencio y, al volver a entrar, sigue por donde iba. Está en `musica.js`.
+
+## Gráficos
+
+Hay tres niveles, que se cambian con el botón «Gráficos» de la pantalla de entrada o de «Tu personaje». Cada móvil guarda el suyo y puede ser distinto en la misma partida.
+
+| | bajos | medios (de salida) | altos |
+|---|---|---|---|
+| Como antes de los efectos | sí | no | no |
+| Halos, niebla baja, partículas, humo, huellas, cielo, banderas, capas, reflejos, olas | no | sí | sí, más chimeneas |
+| Sombras cerca del jugador | no | 1.024 puntos | 2.048 puntos |
+| Luces que se mueven a la vez | 0 | 2 | 4 |
+| Resplandor y ajuste de color | no | sí | sí, con bordes suavizados |
+| Metal y tela en jefes y armas | no | sí | sí |
+
+Si en 3 segundos hay menos de 27 imágenes por segundo, baja la resolución; si no basta, baja un nivel y lo avisa. Quien ha elegido el nivel a mano se queda en él.
+
+- `efectos.js`: todo lo de la tabla menos los materiales. `luz.js`: niebla, reflejos y luces dentro de los materiales (`CAL` es el nivel y `NL` el número de luces).
+- El resplandor sale solo de lo que da luz: el canal alfa de la imagen dice qué es. Por eso lo transparente lleva `Luz.mate`, para no escribir en él.
+- `brillos.json`: sitio de 1.893 luces y 1.441 chimeneas. Lo hace `brillos.mjs` a partir de la ciudad.
+
+## Cosas que se rompen
+
+Cajas, barriles, macetas con abeto, muñecos de nieve y regalos (`rompibles.js`). Están en los tres niveles, en los mismos sitios en todos los móviles, y no dan nada. Andando se rodean; se rompen al golpearlos, al pasar corriendo o en bici, con una flecha propia o cuando pasa un zombie corriendo. Lo roto sigue roto mientras quede alguien en la partida, también para quien llega después (mensaje `i`).
